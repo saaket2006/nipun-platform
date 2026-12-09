@@ -95,21 +95,18 @@ export function handleCandidateRouting(hash, params = null) {
 
     if (hash === ROUTES.CANDIDATE_DASHBOARD) {
         candViewDashboard.classList.remove('hidden');
-        
+        candPageTitle.textContent = "";
+        candPageTitle.classList.add('hidden');
+        if (candPageDivider) candPageDivider.classList.add('hidden');
+
         const reportId = params ? (params.get('report') || params.get('id')) : null;
         if (reportId) {
-            candPageTitle.textContent = "Analysis Snapshot";
-            candPageTitle.classList.remove('hidden');
-            if (candPageDivider) candPageDivider.classList.remove('hidden');
             if (window.viewCandidateAnalysis) {
                 if (!candAnalysisModal || candAnalysisModal.classList.contains('hidden') || candAnalysisModal.dataset.currentReportId !== String(reportId)) {
                     window.viewCandidateAnalysis(reportId);
                 }
             }
         } else {
-            candPageTitle.textContent = "";
-            candPageTitle.classList.add('hidden');
-            if (candPageDivider) candPageDivider.classList.add('hidden');
             if (candAnalysisModal && !candAnalysisModal.classList.contains('hidden')) {
                 candAnalysisModal.classList.add('hidden');
             }
