@@ -571,59 +571,62 @@ function renderTimelineList(historyList) {
             scoreClass = 'med-score';
         }
 
-        let jdTitle = (item.job_description_title || "").trim();
+        const rawJdTitle = (item.job_description_title || "").trim();
         const jdSummary = (item.job_description_summary || "").trim();
 
+        const normalizedTitle = rawJdTitle.replace(/\.\.\.$/, "").trim().toLowerCase();
+        const normalizedSummary = jdSummary.replace(/\.\.\.$/, "").trim().toLowerCase();
+
         // Prevent displaying the target job description twice when jdTitle duplicates jdSummary
-        const isDuplicateDescription = jdTitle && jdSummary && (
-            jdTitle.toLowerCase() === jdSummary.toLowerCase() ||
-            jdTitle.length > 60 ||
-            jdSummary.toLowerCase().startsWith(jdTitle.toLowerCase())
+        const isDuplicateDescription = Boolean(
+            rawJdTitle && jdSummary && (
+                normalizedTitle === normalizedSummary ||
+                rawJdTitle.length > 60 ||
+                normalizedSummary.startsWith(normalizedTitle) ||
+                normalizedTitle.startsWith(normalizedSummary)
+            )
         );
 
-        if (isDuplicateDescription) {
-            const roleMatch = jdTitle.match(/^(?:Looking for a?|Seeking a?|Hiring a?|We are looking for a?|Senior|Lead|Staff|Principal|Junior|Frontend|Backend|Full\s*Stack|Software|Engineer|Developer|Data|Product|DevOps)[^.,;:\n-]+/i);
-            if (roleMatch && roleMatch[0].length < 45) {
-                jdTitle = roleMatch[0].replace(/^(Looking for a?|Seeking a?|Hiring a?|We are looking for a?)\s+/i, '').trim();
-            } else {
-                jdTitle = "General Evaluation";
-            }
-        }
-        if (!jdTitle) jdTitle = "General Evaluation";
+        const hasDistinctTitle = Boolean(rawJdTitle && !isDuplicateDescription);
+        const jdTitle = hasDistinctTitle ? rawJdTitle : (!jdSummary ? "General Evaluation" : "");
 
         return `
             <div class="glass-card timeline-card ${isNewest ? 'is-newest' : ''}">
-                ${isNewest ? `
-                    <div class="latest-version-badge" title="Latest version" aria-label="Latest version">
-                        <span class="latest-version-dot" aria-hidden="true"></span>
-                        <span>Latest version</span>
-                    </div>
-                ` : ''}
                 <div class="timeline-content-grid">
                     <div class="timeline-main-info">
                         <div class="timeline-title-row">
                             <h3 class="timeline-title">
-                                <span>${escapeHTML(item.label)}</span>
+                                <span class="timeline-title-text">${escapeHTML(item.label)}</span>
                                 <span class="timeline-version-tag">V${item.version}</span>
                             </h3>
                             <button onclick="renameCandidateAnalysis(${item.id}, '${item.label.replace(/'/g, "\\'")}')" class="timeline-rename-btn" title="Rename Label" aria-label="Rename Label">✎</button>
+                            ${isNewest ? `
+                                <div class="latest-version-badge" title="Latest version" aria-label="Latest version">
+                                    <span class="latest-version-dot" aria-hidden="true"></span>
+                                    <span>Latest version</span>
+                                </div>
+                            ` : ''}
                         </div>
                         <p class="timeline-meta-text">
-                            <span style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                            <span class="timeline-meta-item">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                                ${escapeHTML(item.original_filename)}
+                                <span class="timeline-meta-filename">${escapeHTML(item.original_filename)}</span>
                             </span>
-                            <span>•</span>
-                            <span style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                            <span class="timeline-meta-sep" aria-hidden="true">•</span>
+                            <span class="timeline-meta-item">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                                ${uploadDate}
+                                <span>${uploadDate}</span>
                             </span>
                         </p>
                         
                         <div class="timeline-jd-box">
                             <div class="timeline-jd-header">
-                                <span class="timeline-jd-role-label">Target Role:</span>
-                                <span class="timeline-jd-role-title">${escapeHTML(jdTitle)}</span>
+                                ${jdTitle ? `
+                                    <span class="timeline-jd-role-label">Target Role:</span>
+                                    <span class="timeline-jd-role-title">${escapeHTML(jdTitle)}</span>
+                                ` : `
+                                    <span class="timeline-jd-role-label">Target Job Description</span>
+                                `}
                                 ${jdSummary ? `
                                     <button type="button" class="timeline-jd-toggle-btn" onclick="toggleJdSummary(${item.id})" aria-expanded="false" id="jd-toggle-${item.id}">
                                         <span class="toggle-text">Show full description</span>
