@@ -110,15 +110,16 @@ def test_career_timeline_role_grouping_logic():
 
 
 def test_analysis_history_expandable_job_description():
-    """Verify expandable job description toggle button and collapsed/expanded state."""
+    """Verify History cards use a fixed JD preview without Show more/less toggle, while Snapshot JD has toggle."""
     with open(CANDIDATE_JS, "r", encoding="utf-8") as f:
         js = f.read()
 
     assert "timeline-jd-box" in js
-    assert "timeline-jd-toggle-btn" in js
-    assert "toggleJdSummary" in js
-    # Toggle button text — "Show description" or "Show full description" are both acceptable
-    assert "Show description" in js or "Show full description" in js
+    assert "timeline-jd-preview" in js
+    assert "timeline-jd-toggle-btn" not in js
+    assert "cav-jd-toggle-btn" in js
+    assert "toggleSnapshotJd" in js
+    assert "Show full description" in js
 
 
 def test_analysis_history_latest_version_badge_structure():
@@ -448,7 +449,7 @@ def test_browser_candidate_dashboard_mobile_390():
         vb_box = view_btn.bounding_box()
         db_box = del_btn.bounding_box()
         assert vb_box["width"] > 100, "View button should have touch target width"
-        assert db_box["width"] > 100, "Delete button should have touch target width"
+        assert db_box["width"] >= 34 and db_box["height"] >= 34, "Delete icon button should have accessible touch target"
 
         browser.close()
 
@@ -622,3 +623,528 @@ def test_analysis_history_jd_toggle_button_text():
     assert "Show full description" in js, (
         "Toggle button should have 'Show full description' text in collapsed state"
     )
+
+
+def _run_jd_helper_in_node(cases):
+    """Execute the actual normalizeJobDescriptionText / isDuplicateJobDescription helpers from candidate.js in Node."""
+    import json
+    import subprocess
+
+    with open(CANDIDATE_JS, "r", encoding="utf-8") as f:
+        js = f.read()
+
+    start = js.index("export function normalizeJobDescriptionText")
+    end = js.index("function renderTimelineList")
+    helper_src = js[start:end].replace("export function ", "function ")
+
+    script = (
+        helper_src
+        + "\nconst cases = "
+        + json.dumps(cases)
+        + ";\nconsole.log(JSON.stringify(cases.map(c => isDuplicateJobDescription(c.title, c.summary))));"
+    )
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(proc.stdout.strip())
+
+
+def test_duplicate_jd_detection_behavior_cases():
+    """Verify isDuplicateJobDescription distinguishes genuine duplicates from distinct descriptions."""
+    cases = [
+        # 1. Identical title and summary -> duplicate
+        {
+            "title": "Senior Software Engineer",
+            "summary": "Senior Software Engineer",
+        },
+        # 2. Identical content with whitespace differences -> duplicate
+        {
+            "title": "  Senior   Software\n  Engineer  ",
+            "summary": "Senior Software Engineer",
+        },
+        # 3. Identical content with trailing ellipses / harmless punctuation differences -> duplicate
+        {
+            "title": "Looking for a backend developer...",
+            "summary": "Looking for a backend developer",
+        },
+        {
+            "title": "Looking for a backend developer.",
+            "summary": "Looking for a backend developer...",
+        },
+        # 4. Backend-truncated summary where title is the same longer first line -> duplicate
+        {
+            "title": "Looking for a Senior Full Stack Engineer with 5+ years of experience in React, Node.js, TypeScript, PostgreSQL, and cloud deployments.",
+            "summary": "Looking for a Senior Full Stack Engineer with 5+ years of experience in React, Node.js, TypeScrip...",
+        },
+        # 5. Title is a prefix of a longer, meaningful description -> distinct
+        {
+            "title": "Senior Software Engineer",
+            "summary": "Senior Software Engineer with experience in Python, APIs, and distributed systems...",
+        },
+        # 6. Description begins with the title and contains additional requirements -> distinct
+        {
+            "title": "Backend Engineer",
+            "summary": "Backend Engineer - Python, FastAPI, PostgreSQL, Docker, Kubernetes",
+        },
+        # 7. Similar but genuinely different role title and description -> distinct
+        {
+            "title": "Senior Full Stack Engineer",
+            "summary": "Looking for a Senior Full Stack Engineer with 5+ years of experience in React and Node.js.",
+        },
+        # 8. Empty or missing title -> not duplicate (handled by fallback label)
+        {
+            "title": "",
+            "summary": "Looking for a Senior Software Engineer with 5+ years of Python experience.",
+        },
+        {
+            "title": None,
+            "summary": "Looking for a Senior Software Engineer with 5+ years of Python experience.",
+        },
+        # 9. Empty or missing description -> not duplicate
+        {
+            "title": "Senior Software Engineer",
+            "summary": "",
+        },
+        {
+            "title": "Senior Software Engineer",
+            "summary": None,
+        },
+    ]
+
+    results = _run_jd_helper_in_node(cases)
+    expected = [
+        True,   # 1. identical
+        True,   # 2. whitespace differences
+        True,   # 3a. trailing ellipsis in title
+        True,   # 3b. trailing period vs ellipsis
+        True,   # 4. truncated summary prefix of longer identical line
+        False,  # 5. short title prefix of longer meaningful description
+        False,  # 6. description begins with title + requirements
+        False,  # 7. different title and description
+        False,  # 8a. empty title
+        False,  # 8b. missing title
+        False,  # 9a. empty summary
+        False,  # 9b. missing summary
+    ]
+    assert results == expected, f"Expected {expected}, got {results}"
+
+
+def test_render_timeline_list_jd_presentation_and_escaping():
+    """Verify renderTimelineList preserves distinct titles, uses Target Job Description fallback for duplicates, keeps toggle, and escapes HTML."""
+    import json
+    import subprocess
+
+    with open(CANDIDATE_JS, "r", encoding="utf-8") as f:
+        js = f.read()
+
+    start = js.index("export function normalizeJobDescriptionText")
+    end = js.index("export function formatContactLink")
+    render_src = js[start:end].replace("export function ", "function ")
+
+    items = [
+        {
+            "id": 1,
+            "label": "Resume 1",
+            "version": 2,
+            "original_filename": "cv_<test>.pdf",
+            "uploaded_at": "2026-11-11T12:00:00Z",
+            "ats_score": 85,
+            "job_description_title": "Senior <script>Software</script> Engineer",
+            "job_description_summary": "Senior <script>Software</script> Engineer with experience in Python, APIs, and distributed systems...",
+        },
+        {
+            "id": 2,
+            "label": "Resume 2",
+            "version": 1,
+            "original_filename": "cv2.pdf",
+            "uploaded_at": "2026-11-10T12:00:00Z",
+            "ats_score": 72,
+            "job_description_title": "Looking for a backend developer...",
+            "job_description_summary": "Looking for a backend developer",
+        },
+    ]
+
+    script = f"""
+const escapeHTML = (s) => String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+const container = {{ innerHTML: '' }};
+const document = {{ getElementById: (id) => id === 'candidate-timeline-list' ? container : null }};
+{render_src}
+renderTimelineList({json.dumps(items)});
+console.log(container.innerHTML);
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    html = proc.stdout
+
+    # Distinct title (prefix of longer description) must still show Target Role
+    assert "Target Role:" in html
+    assert "Senior &lt;script&gt;Software&lt;/script&gt; Engineer" in html
+    assert "timeline-jd-preview" in html
+    assert "Show full description" not in html
+    assert "Show less" not in html
+
+    # Duplicate title/summary must use Target Job Description fallback and not repeat the text in .timeline-jd-role-title
+    assert "Target Job Description" in html
+    assert html.count("Looking for a backend developer") == 1
+
+    # HTML escaping intact for JD fields and filename
+    assert "<script>" not in html
+    assert "cv_&lt;test&gt;.pdf" in html
+
+
+# ==============================================================================
+# REGRESSION TESTS: Refinement 3 (Recommendations, JD Preview/Snapshot, Delete Icon)
+# ==============================================================================
+
+def test_recommendations_consistent_severity_labels_and_wrapping():
+    """Every recommendation renders a severity label (including UNSPECIFIED fallback) and wraps long titles cleanly."""
+    import json
+    import subprocess
+
+    with open(CANDIDATE_JS, "r", encoding="utf-8") as f:
+        js = f.read()
+
+    start = js.index("export function renderRecommendations(")
+    end = js.index("window.toggleXaiAccordion =")
+    fn_src = js[start:end].replace("export function ", "function ")
+
+    recs_data = {
+        "list": [
+            {
+                "id": "rec_1",
+                "title": "Add Kubernetes & Cloud Native Deployment Experience Across Production Microservices",
+                "priority": "CRITICAL",
+                "status": "ACTIVE",
+                "estimated_score_gain": 6.5,
+                "description": "Add concrete Kubernetes cluster deployment metrics.",
+                "reason": "JD requires Kubernetes orchestration.",
+                "related_skills": ["Kubernetes"],
+            },
+            {
+                "id": "rec_2",
+                "title": "Clarify Database Indexing",
+                "priority": "",
+                "status": "ACTIVE",
+                "estimated_score_gain": 2.0,
+                "description": "Mention PostgreSQL indexing.",
+                "reason": "Improves backend relevance.",
+                "related_skills": [],
+            },
+            {
+                "id": "rec_3",
+                "title": "Format Summary Section",
+                "status": "COMPLETED",
+                "estimated_score_gain": 1.0,
+                "description": "Tighten top summary.",
+                "reason": "Improves readability.",
+                "related_skills": [],
+            },
+            {
+                "id": "rec_4",
+                "title": "Strengthen Educational Profile with Specialized Credentials",
+                "priority": "MEDIUM",
+                "status": "ACTIVE",
+                "estimated_score_gain": 3.0,
+                "description": "Highlight certifications.",
+                "reason": "Improves academic alignment.",
+                "related_skills": [],
+            },
+        ]
+    }
+
+    script = f"""
+const escapeHTML = (s) => String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+{fn_src}
+console.log(renderRecommendations({json.dumps(recs_data)}, 42));
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    html = proc.stdout
+
+    assert "CRITICAL" in html
+    assert "MEDIUM" in html
+    assert "var(--color-warning-dim)" in html
+    assert "var(--color-warning)" in html
+    assert "var(--color-ochre)" not in html
+    assert html.count("UNSPECIFIED") == 2
+    assert "undefined" not in html.lower()
+    assert "ACTIVE" in html
+    assert "COMPLETED" in html
+    assert "+6.5 ATS pts" in html
+    assert "rec-severity-badge" in html
+    assert "rec-header-title-wrap" in html
+    assert "min-width: 0" in html
+    assert "overflow-wrap: anywhere" in html
+
+
+def test_history_cards_short_jd_preview_and_accessible_delete_icon():
+    """History cards show a short truncated JD preview without toggle, and use an accessible bin icon for delete."""
+    import json
+    import subprocess
+
+    with open(CANDIDATE_JS, "r", encoding="utf-8") as f:
+        js = f.read()
+
+    start = js.index("export function normalizeJobDescriptionText")
+    end = js.index("export function formatContactLink")
+    render_src = js[start:end].replace("export function ", "function ")
+
+    long_jd = (
+        "We are seeking a Senior Platform Engineer with deep expertise in Python, FastAPI, PostgreSQL, "
+        "distributed caching, observability, CI/CD pipelines, and multi-region cloud architecture."
+    )
+    items = [
+        {
+            "id": 77,
+            "label": "Platform CV",
+            "version": 3,
+            "original_filename": "platform_cv.pdf",
+            "uploaded_at": "2026-11-12T10:00:00Z",
+            "ats_score": 84,
+            "job_description_title": "Senior Platform Engineer",
+            "job_description_summary": long_jd,
+        }
+    ]
+
+    script = f"""
+const escapeHTML = (s) => String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+const container = {{ innerHTML: '' }};
+const document = {{ getElementById: (id) => id === 'candidate-timeline-list' ? container : null }};
+{render_src}
+renderTimelineList({json.dumps(items)});
+console.log(container.innerHTML);
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    html = proc.stdout
+
+    # Short truncated preview without expand/collapse controls
+    assert "timeline-jd-preview" in html
+    assert "..." in html
+    assert "multi-region cloud architecture" not in html
+    assert "Show full description" not in html
+    assert "Show less" not in html
+    assert "toggleJdSummary" not in html
+
+    # Accessible bin icon delete button preserving deleteCandidateAnalysis(77)
+    assert "timeline-delete-icon-btn" in html
+    assert 'title="Delete analysis"' in html
+    assert 'aria-label="Delete analysis Platform CV"' in html
+    assert 'onclick="deleteCandidateAnalysis(77)"' in html
+    assert "<svg" in html
+    assert ">Delete<" not in html
+
+    # Confirm deletion confirmation dialog and API call remain intact
+    assert "confirm(" in js
+    assert "api.deleteCandidateResume" in js
+
+
+def test_snapshot_jd_collapsed_by_default_and_toggles_without_api_call():
+    """Snapshot JD defaults to collapsed on open and toggles locally without triggering API requests."""
+    import json
+    import subprocess
+
+    with open(CANDIDATE_JS, "r", encoding="utf-8") as f:
+        js = f.read()
+
+    # Ensure toggleSnapshotJd does not invoke any api.* or fetch calls
+    toggle_start = js.index("export function toggleSnapshotJd()")
+    toggle_end = js.index("window.toggleSnapshotJd = toggleSnapshotJd;")
+    toggle_src = js[toggle_start:toggle_end].replace("export function ", "function ")
+    assert "api." not in toggle_src
+    assert "fetch(" not in toggle_src
+
+    trunc_start = js.index("export function truncateJdPreview(")
+    trunc_end = js.index("function renderTimelineList(")
+    trunc_src = js[trunc_start:trunc_end].replace("export function ", "function ")
+
+    long_jd = "Line 1: Senior Backend Engineer\nLine 2: Build scalable FastAPI services.\nLine 3: Manage PostgreSQL clusters.\nLine 4: " + ("word " * 50)
+
+    script = f"""
+{trunc_src}
+{toggle_src}
+function makeClassList(initial = []) {{
+    const set = new Set(initial);
+    return {{
+        add: (...c) => c.forEach(x => set.add(x)),
+        remove: (...c) => c.forEach(x => set.delete(x)),
+        toggle: (c, force) => force === undefined ? (set.has(c) ? set.delete(c) : set.add(c)) : (force ? set.add(c) : set.delete(c)),
+        contains: (c) => set.has(c),
+        toArray: () => Array.from(set)
+    }};
+}}
+const fullText = {json.dumps(long_jd)};
+const previewText = truncateJdPreview(fullText, 200);
+const descEl = {{
+    dataset: {{ fullText, previewText }},
+    textContent: previewText,
+    classList: makeClassList(['cav-jd-content', 'cav-jd-body', 'collapsed'])
+}};
+const textSpan = {{ textContent: 'Show full description' }};
+const attrs = {{ 'aria-expanded': 'false' }};
+const btn = {{
+    classList: makeClassList(['cav-jd-toggle-btn']),
+    setAttribute: (k, v) => {{ attrs[k] = v; }},
+    getAttribute: (k) => attrs[k],
+    querySelector: () => textSpan
+}};
+const document = {{
+    getElementById: (id) => id === 'cav-jd-description' ? descEl : (id === 'cav-jd-toggle-btn' ? btn : null)
+}};
+
+const initial = {{
+    collapsed: descEl.classList.contains('collapsed'),
+    expanded: descEl.classList.contains('expanded'),
+    text: descEl.textContent,
+    aria: btn.getAttribute('aria-expanded'),
+    btnText: textSpan.textContent
+}};
+
+toggleSnapshotJd();
+const afterExpand = {{
+    collapsed: descEl.classList.contains('collapsed'),
+    expanded: descEl.classList.contains('expanded'),
+    text: descEl.textContent,
+    aria: btn.getAttribute('aria-expanded'),
+    btnText: textSpan.textContent
+}};
+
+toggleSnapshotJd();
+const afterCollapse = {{
+    collapsed: descEl.classList.contains('collapsed'),
+    expanded: descEl.classList.contains('expanded'),
+    text: descEl.textContent,
+    aria: btn.getAttribute('aria-expanded'),
+    btnText: textSpan.textContent
+}};
+
+console.log(JSON.stringify({{ initial, afterExpand, afterCollapse }}));
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    res = json.loads(proc.stdout.strip())
+
+    # Collapsed by default
+    assert res["initial"]["collapsed"] is True
+    assert res["initial"]["expanded"] is False
+    assert res["initial"]["text"].endswith("...")
+    assert res["initial"]["aria"] == "false"
+    assert res["initial"]["btnText"] == "Show full description"
+
+    # Expanded preserves full text and newlines
+    assert res["afterExpand"]["collapsed"] is False
+    assert res["afterExpand"]["expanded"] is True
+    assert res["afterExpand"]["text"] == long_jd
+    assert "\nLine 2:" in res["afterExpand"]["text"]
+    assert res["afterExpand"]["aria"] == "true"
+    assert res["afterExpand"]["btnText"] == "Show less"
+
+    # Collapsed again
+    assert res["afterCollapse"]["collapsed"] is True
+    assert res["afterCollapse"]["expanded"] is False
+    assert res["afterCollapse"]["text"].endswith("...")
+    assert res["afterCollapse"]["aria"] == "false"
+    assert res["afterCollapse"]["btnText"] == "Show full description"
+
+
+def test_candidate_header_no_stale_analysis_snapshot_label():
+    """Verify handleCandidateRouting never injects 'Analysis Snapshot' into #cand-page-title and keeps header clean across candidate routes."""
+    import json
+    import subprocess
+
+    with open(ROUTER_JS, "r", encoding="utf-8") as f:
+        router_src = f.read()
+
+    assert 'candPageTitle.textContent = "Analysis Snapshot"' not in router_src
+
+    start = router_src.index("export function handleCandidateRouting(")
+    end = router_src.index("export function parseHash(")
+    fn_src = router_src[start:end].replace("export function ", "function ")
+
+    script = f"""
+function makeEl(id, initialHidden = false) {{
+    const set = new Set(initialHidden ? ['hidden'] : []);
+    return {{
+        id,
+        textContent: '',
+        dataset: {{}},
+        classList: {{
+            add: (...c) => c.forEach(x => set.add(x)),
+            remove: (...c) => c.forEach(x => set.delete(x)),
+            contains: (c) => set.has(c)
+        }},
+        querySelector: () => null
+    }};
+}}
+const els = {{
+    'cand-view-dashboard': makeEl('cand-view-dashboard'),
+    'cand-view-screen': makeEl('cand-view-screen', true),
+    'cand-view-profile': makeEl('cand-view-profile', true),
+    'cand-page-title': makeEl('cand-page-title', true),
+    'cand-page-divider': makeEl('cand-page-divider', true),
+    'cand-analysis-view-modal': makeEl('cand-analysis-view-modal', true),
+    'cand-stats-container': makeEl('cand-stats-container')
+}};
+const document = {{ getElementById: (id) => els[id] || null }};
+let viewedReport = null;
+const window = {{ viewCandidateAnalysis: (id) => {{ viewedReport = id; }} }};
+const ROUTES = {{
+    CANDIDATE_DASHBOARD: '#/candidate/dashboard',
+    CANDIDATE_SCREEN: '#/candidate/screen',
+    CANDIDATE_PROFILE: '#/candidate/profile'
+}};
+const updateSidebarActiveLink = () => {{}};
+const initializeCandidateDashboard = () => {{}};
+const initializeCandidateScreen = () => {{}};
+const initializeCandidateProfile = () => {{}};
+
+{fn_src}
+
+handleCandidateRouting('#/candidate/dashboard', new URLSearchParams('report=42'));
+const withReport = {{
+    titleText: els['cand-page-title'].textContent,
+    titleHidden: els['cand-page-title'].classList.contains('hidden'),
+    dividerHidden: els['cand-page-divider'].classList.contains('hidden'),
+    viewedReport
+}};
+
+handleCandidateRouting('#/candidate/dashboard', new URLSearchParams(''));
+const dash = {{
+    titleText: els['cand-page-title'].textContent,
+    titleHidden: els['cand-page-title'].classList.contains('hidden'),
+    dividerHidden: els['cand-page-divider'].classList.contains('hidden')
+}};
+
+handleCandidateRouting('#/candidate/screen', new URLSearchParams(''));
+const screen = {{
+    titleText: els['cand-page-title'].textContent,
+    titleHidden: els['cand-page-title'].classList.contains('hidden'),
+    dividerHidden: els['cand-page-divider'].classList.contains('hidden')
+}};
+
+handleCandidateRouting('#/candidate/profile', new URLSearchParams(''));
+const profile = {{
+    titleText: els['cand-page-title'].textContent,
+    titleHidden: els['cand-page-title'].classList.contains('hidden'),
+    dividerHidden: els['cand-page-divider'].classList.contains('hidden')
+}};
+
+console.log(JSON.stringify({{ withReport, dash, screen, profile }}));
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    res = json.loads(proc.stdout.strip())
+
+    assert res["withReport"]["viewedReport"] == "42"
+    for view_key in ("withReport", "dash", "screen", "profile"):
+        assert res[view_key]["titleText"] == ""
+        assert res[view_key]["titleHidden"] is True
+        assert res[view_key]["dividerHidden"] is True

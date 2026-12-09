@@ -1744,6 +1744,50 @@ gap: var(--space-sm);
     box-sizing: border-box;
 }
 
+#cand-analysis-view-modal .cav-jd-body.collapsed {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+}
+
+#cand-analysis-view-modal .cav-jd-body.expanded {
+    display: block;
+    white-space: pre-wrap;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+}
+
+#cand-analysis-view-modal .cav-jd-toggle-btn {
+    margin-top: 0.65rem;
+    background: transparent;
+    border: none;
+    color: var(--color-forest);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+#cand-analysis-view-modal .cav-jd-toggle-btn:hover {
+    background: var(--color-forest-light);
+}
+
+#cand-analysis-view-modal .cav-jd-toggle-btn .toggle-icon {
+    transition: transform 0.2s ease;
+}
+
+#cand-analysis-view-modal .cav-jd-toggle-btn.expanded .toggle-icon {
+    transform: rotate(180deg);
+}
+
 @media (max-width: 640px) {
     .cav-jd-card {
         padding: 0.85rem;
@@ -2419,6 +2463,50 @@ padding: 0 !important;
     min-width: 180px;
 }
 
+#candidate-timeline-list .timeline-actions-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    width: 100%;
+}
+
+#candidate-timeline-list .timeline-delete-icon-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule-2);
+    color: var(--color-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#candidate-timeline-list .timeline-delete-icon-btn:hover {
+    color: var(--color-clay);
+    border-color: var(--color-clay-border);
+    background: var(--color-clay-light);
+}
+
+#candidate-timeline-list .timeline-delete-icon-btn:focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+}
+
+#candidate-timeline-list .timeline-jd-preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
 #candidate-timeline-list .timeline-btn-group {
     justify-content: flex-end;
 }
@@ -2718,6 +2806,18 @@ padding: 0 !important;
     background: var(--color-paper-3);
 }
 
+#cand-analysis-view-modal .rec-card-header,
+#cand-results-recs-section .rec-card-header {
+    flex-wrap: wrap;
+    gap: 0.65rem 1rem;
+    align-items: center;
+}
+
+#cand-analysis-view-modal .rec-header-title-wrap,
+#cand-results-recs-section .rec-header-title-wrap {
+    min-width: 200px;
+}
+
 .rec-card-content {
     padding: 1.25rem 1.5rem;
     border-top: 1px solid var(--color-rule);
@@ -2809,6 +2909,14 @@ padding: 0 !important;
         min-width: 0;
         padding-top: 0.85rem;
         margin-top: 0.15rem;
+    }
+    #candidate-timeline-list .timeline-actions-top {
+        justify-content: space-between;
+        width: 100%;
+    }
+    #candidate-timeline-list .timeline-score-block {
+        width: auto;
+        justify-content: flex-start;
     }
     #candidate-timeline-list .timeline-btn-group {
         justify-content: stretch;

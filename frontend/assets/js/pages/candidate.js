@@ -537,6 +537,46 @@ export async function initializeCandidateDashboard() {
 }
 window.initializeCandidateDashboard = initializeCandidateDashboard;
 
+export function normalizeJobDescriptionText(text) {
+    return (text || "")
+        .replace(/\s+/g, " ")
+        .replace(/(?:\s*(?:\.\.\.|…|[.:;]))+\s*$/g, "")
+        .trim()
+        .toLowerCase();
+}
+
+export function isDuplicateJobDescription(title, summary) {
+    const rawTitle = (title || "").trim();
+    const rawSummary = (summary || "").trim();
+    if (!rawTitle || !rawSummary) return false;
+
+    const normalizedTitle = normalizeJobDescriptionText(rawTitle);
+    const normalizedSummary = normalizeJobDescriptionText(rawSummary);
+    if (!normalizedTitle || !normalizedSummary) return false;
+
+    if (normalizedTitle === normalizedSummary) {
+        return true;
+    }
+
+    // Only treat a prefix match as a duplicate when the summary was truncated with an ellipsis
+    // and the title itself contains the entire truncated summary text.
+    const summaryWasTruncated = /(?:\.\.\.|…)$/.test(rawSummary);
+    if (summaryWasTruncated && normalizedTitle.startsWith(normalizedSummary)) {
+        return true;
+    }
+
+    return false;
+}
+
+export function truncateJdPreview(text, maxLength = 120) {
+    const clean = (text || "").replace(/\s+/g, " ").trim();
+    if (!clean || clean.length <= maxLength) return clean;
+    const sliced = clean.slice(0, maxLength).trimEnd();
+    const lastSpace = sliced.lastIndexOf(" ");
+    const base = lastSpace > Math.floor(maxLength * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+    return base.replace(/[.,;:!?-]+$/, "") + "...";
+}
+
 function renderTimelineList(historyList) {
     const container = document.getElementById('candidate-timeline-list');
     if (!container) return;
@@ -574,21 +614,12 @@ function renderTimelineList(historyList) {
         const rawJdTitle = (item.job_description_title || "").trim();
         const jdSummary = (item.job_description_summary || "").trim();
 
-        const normalizedTitle = rawJdTitle.replace(/\.\.\.$/, "").trim().toLowerCase();
-        const normalizedSummary = jdSummary.replace(/\.\.\.$/, "").trim().toLowerCase();
-
         // Prevent displaying the target job description twice when jdTitle duplicates jdSummary
-        const isDuplicateDescription = Boolean(
-            rawJdTitle && jdSummary && (
-                normalizedTitle === normalizedSummary ||
-                rawJdTitle.length > 60 ||
-                normalizedSummary.startsWith(normalizedTitle) ||
-                normalizedTitle.startsWith(normalizedSummary)
-            )
-        );
+        const isDuplicateDescription = isDuplicateJobDescription(rawJdTitle, jdSummary);
 
         const hasDistinctTitle = Boolean(rawJdTitle && !isDuplicateDescription);
         const jdTitle = hasDistinctTitle ? rawJdTitle : (!jdSummary ? "General Evaluation" : "");
+        const jdPreview = jdSummary ? truncateJdPreview(jdSummary, 110) : "";
 
         return `
             <div class="glass-card timeline-card ${isNewest ? 'is-newest' : ''}">
@@ -627,32 +658,28 @@ function renderTimelineList(historyList) {
                                 ` : `
                                     <span class="timeline-jd-role-label">Target Job Description</span>
                                 `}
-                                ${jdSummary ? `
-                                    <button type="button" class="timeline-jd-toggle-btn" onclick="toggleJdSummary(${item.id})" aria-expanded="false" id="jd-toggle-${item.id}">
-                                        <span class="toggle-text">Show full description</span>
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="toggle-icon"><path d="m6 9 6 6 6-6"/></svg>
-                                    </button>
-                                ` : ''}
                             </div>
-                            ${jdSummary ? `
-                                <div class="timeline-jd-body collapsed" id="jd-body-${item.id}">
-                                    ${escapeHTML(jdSummary)}
+                            ${jdPreview ? `
+                                <div class="timeline-jd-body timeline-jd-preview" id="jd-body-${item.id}">
+                                    ${escapeHTML(jdPreview)}
                                 </div>
                             ` : ''}
                         </div>
                     </div>
                     
                     <div class="timeline-actions-group">
-                        <div class="timeline-score-block">
-                            <span class="timeline-score-label">Version Match:</span>
-                            <span class="score-badge ${scoreClass}" style="font-size: 0.9375rem; font-family: var(--font-mono); font-weight: 700; padding: 0.3rem 0.65rem; border-radius: 6px;">${item.ats_score}%</span>
+                        <div class="timeline-actions-top">
+                            <div class="timeline-score-block">
+                                <span class="timeline-score-label">Version Match:</span>
+                                <span class="score-badge ${scoreClass}" style="font-size: 0.9375rem; font-family: var(--font-mono); font-weight: 700; padding: 0.3rem 0.65rem; border-radius: 6px;">${item.ats_score}%</span>
+                            </div>
+                            <button type="button" onclick="deleteCandidateAnalysis(${item.id})" class="timeline-btn-delete timeline-delete-icon-btn" title="Delete analysis" aria-label="Delete analysis ${escapeHTML(item.label)}">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                            </button>
                         </div>
                         <div class="timeline-btn-group" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
                             <button onclick="viewCandidateAnalysis(${item.id})" class="glow-btn timeline-btn-view" style="font-size: 0.8125rem; height: 34px; padding: 0 0.85rem; background: var(--color-forest); border: 1px solid var(--color-forest); color: #FFFFFF; font-weight: 600; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;">
                                 <span>View Analysis</span>
-                            </button>
-                            <button onclick="deleteCandidateAnalysis(${item.id})" class="glow-btn secondary timeline-btn-delete" style="font-size: 0.8125rem; height: 34px; padding: 0 0.85rem; background: var(--color-paper-2); border: 1px solid var(--color-rule-2); color: var(--color-clay); font-weight: 500; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;">
-                                <span>Delete</span>
                             </button>
                         </div>
                     </div>
@@ -661,28 +688,6 @@ function renderTimelineList(historyList) {
         `;
     }).join('');
 }
-
-window.toggleJdSummary = function(id) {
-    const body = document.getElementById(`jd-body-${id}`);
-    const btn = document.getElementById(`jd-toggle-${id}`);
-    if (!body || !btn) return;
-    const isCollapsed = body.classList.contains('collapsed');
-    if (isCollapsed) {
-        body.classList.remove('collapsed');
-        body.classList.add('expanded');
-        btn.classList.add('expanded');
-        btn.setAttribute('aria-expanded', 'true');
-        const textSpan = btn.querySelector('.toggle-text');
-        if (textSpan) textSpan.textContent = 'Show less';
-    } else {
-        body.classList.remove('expanded');
-        body.classList.add('collapsed');
-        btn.classList.remove('expanded');
-        btn.setAttribute('aria-expanded', 'false');
-        const textSpan = btn.querySelector('.toggle-text');
-        if (textSpan) textSpan.textContent = 'Show full description';
-    }
-};
 
 export function formatContactLink(containerId, type, rawValue) {
     const el = document.getElementById(containerId);
@@ -802,10 +807,40 @@ window.viewCandidateAnalysis = async (resumeId) => {
             cavCtxEngine.textContent = `Nipun Engine v${cleanEngine}`;
         }
 
-        // Single target job description box with full content
+        // Single target job description box, collapsed by default with local expand/collapse
         const cavJdDescEl = document.getElementById('cav-jd-description');
         if (cavJdDescEl) {
-            cavJdDescEl.textContent = details.job_description?.description || "N/A";
+            const fullJdText = (details.job_description?.description || "").trim() || "N/A";
+            const isLongJd = fullJdText !== "N/A" && (fullJdText.length > 200 || fullJdText.split(/\r?\n/).length > 3);
+            const previewJdText = isLongJd ? truncateJdPreview(fullJdText, 200) : fullJdText;
+
+            cavJdDescEl.dataset.fullText = fullJdText;
+            cavJdDescEl.dataset.previewText = previewJdText;
+            cavJdDescEl.textContent = previewJdText;
+            cavJdDescEl.classList.toggle('collapsed', isLongJd);
+            cavJdDescEl.classList.remove('expanded');
+
+            const jdCard = cavJdDescEl.closest('.cav-jd-card') || cavJdDescEl.parentElement;
+            if (jdCard) {
+                let toggleBtn = document.getElementById('cav-jd-toggle-btn');
+                if (!toggleBtn) {
+                    toggleBtn = document.createElement('button');
+                    toggleBtn.type = 'button';
+                    toggleBtn.id = 'cav-jd-toggle-btn';
+                    toggleBtn.className = 'cav-jd-toggle-btn';
+                    toggleBtn.innerHTML = `
+                        <span class="toggle-text">Show full description</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="toggle-icon" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    `;
+                    toggleBtn.addEventListener('click', () => window.toggleSnapshotJd());
+                    jdCard.appendChild(toggleBtn);
+                }
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                toggleBtn.classList.remove('expanded');
+                const textSpan = toggleBtn.querySelector('.toggle-text');
+                if (textSpan) textSpan.textContent = 'Show full description';
+                toggleBtn.classList.toggle('hidden', !isLongJd);
+            }
         }
         const cavJdTitleEl = document.getElementById('cav-jd-title');
         if (cavJdTitleEl) {
@@ -852,6 +887,31 @@ window.viewCandidateAnalysis = async (resumeId) => {
     }
 };
 
+export function toggleSnapshotJd() {
+    const descEl = document.getElementById('cav-jd-description');
+    const btn = document.getElementById('cav-jd-toggle-btn');
+    if (!descEl || !btn) return;
+
+    const isExpanded = descEl.classList.contains('expanded');
+    const textSpan = btn.querySelector('.toggle-text');
+    if (isExpanded) {
+        descEl.textContent = descEl.dataset.previewText || descEl.textContent;
+        descEl.classList.remove('expanded');
+        descEl.classList.add('collapsed');
+        btn.classList.remove('expanded');
+        btn.setAttribute('aria-expanded', 'false');
+        if (textSpan) textSpan.textContent = 'Show full description';
+    } else {
+        descEl.textContent = descEl.dataset.fullText || descEl.textContent;
+        descEl.classList.remove('collapsed');
+        descEl.classList.add('expanded');
+        btn.classList.add('expanded');
+        btn.setAttribute('aria-expanded', 'true');
+        if (textSpan) textSpan.textContent = 'Show less';
+    }
+}
+window.toggleSnapshotJd = toggleSnapshotJd;
+
 window.toggleRecCard = (headerEl) => {
     const item = headerEl.closest('.rec-card');
     const content = item.querySelector('.rec-content, .rec-card-content');
@@ -897,17 +957,24 @@ export function renderRecommendations(recsData, resumeId = null) {
     let html = `<div style="display: flex; flex-direction: column; gap: 0.75rem;">`;
 
     recsData.list.forEach((rec) => {
-        let priBg = "var(--color-clay)";
-        let priColor = "#FFFFFF";
-        if (rec.priority === "HIGH") {
+        const rawSeverity = (rec.priority || rec.severity || "").toString().trim().toUpperCase();
+        const severityLabel = rawSeverity || "UNSPECIFIED";
+
+        let priBg = "var(--color-paper-3)";
+        let priColor = "var(--color-muted)";
+        let priBorder = "1px solid var(--color-rule)";
+        if (severityLabel === "CRITICAL" || severityLabel === "HIGH") {
             priBg = "var(--color-clay)";
             priColor = "#FFFFFF";
-        } else if (rec.priority === "MEDIUM") {
-            priBg = "var(--color-ochre)";
-            priColor = "#FFFFFF";
-        } else if (rec.priority === "LOW") {
+            priBorder = "1px solid var(--color-clay)";
+        } else if (severityLabel === "MEDIUM") {
+            priBg = "var(--color-warning-dim)";
+            priColor = "var(--color-warning)";
+            priBorder = "1px solid rgba(140, 91, 20, 0.28)";
+        } else if (severityLabel === "LOW") {
             priBg = "var(--color-paper-3)";
             priColor = "var(--color-ink-2)";
+            priBorder = "1px solid var(--color-rule)";
         }
         
         let statusBg = "var(--color-paper-3)";
@@ -924,18 +991,19 @@ export function renderRecommendations(recsData, resumeId = null) {
             statusColor = "var(--color-clay)";
         }
 
-        const priBadge = `<span style="background: ${priBg}; color: ${priColor}; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 4px; text-transform: uppercase; font-family: var(--font-mono);">${rec.priority}</span>`;
-        const statusBadge = `<span style="background: ${statusBg}; color: ${statusColor}; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 4px; text-transform: uppercase; margin-right: 0.5rem; font-family: var(--font-mono); border: 1px solid var(--color-rule);">${statusUpper}</span>`;
-        const gainBadge = `<span style="background: rgba(30, 58, 47, 0.1); color: var(--color-forest); font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 4px; font-family: var(--font-mono); border: 1px solid rgba(30, 58, 47, 0.2);">+${rec.estimated_score_gain.toFixed(1)} ATS pts</span>`;
+        const gainValue = Number(rec.estimated_score_gain || 0).toFixed(1);
+        const priBadge = `<span class="rec-severity-badge" style="background: ${priBg}; color: ${priColor}; border: ${priBorder}; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 4px; text-transform: uppercase; font-family: var(--font-mono); white-space: nowrap;">${escapeHTML(severityLabel)}</span>`;
+        const statusBadge = `<span class="rec-status-badge" style="background: ${statusBg}; color: ${statusColor}; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 4px; text-transform: uppercase; font-family: var(--font-mono); border: 1px solid var(--color-rule); white-space: nowrap;">${escapeHTML(statusUpper)}</span>`;
+        const gainBadge = `<span class="rec-gain-badge" style="background: rgba(30, 58, 47, 0.1); color: var(--color-forest); font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 4px; font-family: var(--font-mono); border: 1px solid rgba(30, 58, 47, 0.2); white-space: nowrap;">+${gainValue} ATS pts</span>`;
 
         html += `
             <div class="rec-card">
                 <div class="rec-card-header rec-header" onclick="toggleRecCard(this)">
-                    <div style="display: flex; align-items: center; gap: 0.75rem; flex: 1;">
-                        <span class="rec-chevron" style="font-size: 0.75rem; color: var(--color-muted); transition: transform 0.2s; display: inline-block;">▶</span>
-                        <strong style="color: var(--color-ink); font-size: 0.95rem; font-weight: 600;">${rec.title}</strong>
+                    <div class="rec-header-title-wrap" style="display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0;">
+                        <span class="rec-chevron" style="font-size: 0.75rem; color: var(--color-muted); transition: transform 0.2s; display: inline-block; flex-shrink: 0;">▶</span>
+                        <strong class="rec-header-title" style="color: var(--color-ink); font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; word-break: break-word;">${escapeHTML(rec.title)}</strong>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <div class="rec-header-badges" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; flex-shrink: 0;">
                         ${statusBadge}
                         ${priBadge}
                         ${gainBadge}
