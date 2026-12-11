@@ -15,19 +15,54 @@ class XaiEngine:
     Receives structured ScoreComponents and generates multi-level presentation-independent explanations.
     """
     
-    def generate_explanations(self, components: List[ScoreComponent]) -> Dict[str, Dict[str, Any]]:
+    def generate_explanations(self, components: List[ScoreComponent], profile: Optional[Any] = None) -> Dict[str, Dict[str, Any]]:
         """
         Generates structured multi-level explanations (SUMMARY, DETAILED, TECHNICAL)
         for all score components.
         """
+        import re
+        from backend.services.policy.scoring_policy import default_scoring_policy
+
         explanations = {}
         
         # Helper to find a component by name
         def find_comp(name: str) -> Optional[ScoreComponent]:
             return next((c for c in components if c.name.lower() == name.lower()), None)
+
+        skills_comp = find_comp("Technical Skills")
+        exp_comp = find_comp("Work Experience")
+        edu_comp = find_comp("Education")
+        proj_comp = find_comp("Projects")
+
+        # Resolve active weights from profile or components
+        if profile and getattr(profile, "weights", None):
+            active_weights = profile.weights
+        else:
+            active_weights = {
+                "skills": skills_comp.weight if skills_comp else default_scoring_policy.skills_weight,
+                "experience": exp_comp.weight if exp_comp else default_scoring_policy.experience_weight,
+                "education": edu_comp.weight if edu_comp else default_scoring_policy.education_weight,
+                "projects": proj_comp.weight if proj_comp else default_scoring_policy.projects_weight,
+            }
+
+        # Resolve max_experience_years and project_target_count
+        max_exp_years = getattr(profile, "max_experience_years", None) if profile else None
+        if max_exp_years is None and exp_comp and exp_comp.details:
+            m = re.search(r"target:\s*([\d.]+)\s*years", exp_comp.details)
+            if m:
+                max_exp_years = float(m.group(1))
+        if max_exp_years is None:
+            max_exp_years = default_scoring_policy.max_experience_years
+
+        project_target = getattr(profile, "project_target_count", None) if profile else None
+        if project_target is None and proj_comp and proj_comp.details:
+            m = re.search(r"ideal target is (\d+)", proj_comp.details)
+            if m:
+                project_target = int(m.group(1))
+        if project_target is None:
+            project_target = default_scoring_policy.project_target_count
             
         # 1. Technical Skills Explanation
-        skills_comp = find_comp("Technical Skills")
         if skills_comp:
             # We recover matches and missing lists from component details if stored,
             # or pass down the evidence list for extraction.
@@ -70,7 +105,8 @@ class XaiEngine:
                     raw_score=raw_score,
                     years=years,
                     internships=internships,
-                    level=lvl
+                    level=lvl,
+                    max_experience_years=max_exp_years
                 )
             )
             
@@ -114,7 +150,8 @@ class XaiEngine:
                 formatter_func=lambda raw_score, lvl: format_projects_explanation(
                     raw_score=raw_score,
                     count=count,
-                    level=lvl
+                    level=lvl,
+                    target=project_target
                 )
             )
             
@@ -138,7 +175,8 @@ class XaiEngine:
                 comp=overall_comp,
                 formatter_func=lambda raw_score, lvl: format_overall_explanation(
                     raw_score=raw_score,
-                    level=lvl
+                    level=lvl,
+                    weights=active_weights
                 )
             )
             

@@ -1,13 +1,21 @@
 from typing import List, Dict, Any, Optional
 from backend.services.policy.scoring_policy import default_scoring_policy
 
-def estimate_missing_skill_gain(weight: float, weights: Optional[Dict[str, float]] = None) -> float:
+def estimate_missing_skill_gain(
+    weight: float,
+    weights: Optional[Dict[str, float]] = None,
+    total_required_skills: Optional[int] = None,
+) -> float:
     """
     Calculates estimated overall ATS score improvement for acquiring a missing skill.
-    Formula: skill_weight * skills_component_overall_weight * 100.
+    Formula: effective_weight * skills_component_overall_weight * 100.
+    If weight is 0.0 and total_required_skills is provided, uses 1.0 / total_required_skills.
     """
     skills_w = weights.get("skills", default_scoring_policy.skills_weight) if weights else default_scoring_policy.skills_weight
-    gain = weight * skills_w * 100.0
+    effective_weight = weight
+    if effective_weight <= 0.0 and total_required_skills and total_required_skills > 0:
+        effective_weight = 1.0 / total_required_skills
+    gain = effective_weight * skills_w * 100.0
     return round(gain, 1)
 
 def estimate_experience_gain(current_years: float, weights: Optional[Dict[str, float]] = None) -> float:

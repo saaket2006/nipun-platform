@@ -25,3 +25,24 @@ def test_extract_acronyms():
     skills = extract_raw_skill_strings(text)
     assert "rest" in skills
     assert "soap" in skills
+
+
+def test_tech_skills_aligned_with_skills_kb():
+    import json
+    from backend.services.skills.normalizer import SkillNormalizer
+    from backend.services.skills.loader import reset_skills_loader_cache
+
+    reset_skills_loader_cache()
+    with open("knowledge_base/tech_skills.json", "r", encoding="utf-8") as f:
+        tech_skills = json.load(f)
+
+    normalizer = SkillNormalizer()
+    unknowns = []
+    for raw in tech_skills:
+        res = normalizer.normalize(raw)
+        if res.match_type == "unknown" or res.skill.category == "Unknown" or res.skill.technology_family == "Unknown":
+            unknowns.append(raw)
+    assert unknowns == []
+    # Existing domain entries preserved
+    assert normalizer.normalize("Radiology").skill.id == "future.medical.radiology"
+    assert normalizer.normalize("Derivatives").skill.id == "future.finance.derivatives"

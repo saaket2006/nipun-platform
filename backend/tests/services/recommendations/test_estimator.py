@@ -101,3 +101,37 @@ def test_estimate_project_gain_custom_weights():
     # gain = (1.0 / 3) * 0.20 * 100.0 = 6.666... -> 6.7
     result = estimate_project_gain(current_count=2, weights=custom_weights)
     assert result == 6.7
+
+
+def test_estimate_missing_skill_gain_proportional_fallback():
+    assert estimate_missing_skill_gain(weight=0.0, total_required_skills=2) == 25.0
+
+
+def test_heuristics_missing_skill_priority_and_gain():
+    from types import SimpleNamespace
+    from backend.services.skills.models import Skill
+    from backend.services.semantic.models import MatchResult
+    from backend.services.recommendations.heuristics import generate_heuristics_recommendations
+
+    py = Skill(id="python", canonical_name="Python", category="Programming Languages", subcategory="General Purpose", technology_family="Backend Development")
+    k8s = Skill(id="kubernetes", canonical_name="Kubernetes", category="DevOps Tools", subcategory="Container Orchestration", technology_family="DevOps")
+    empty = Skill(id="unknown", canonical_name="None", category="Unknown", subcategory="Unknown", technology_family="Unknown")
+
+    match_results = [
+        MatchResult(required_skill=py, candidate_skill=py, match_type="EXACT", confidence=1.0, weight=1.0, reason="Exact"),
+        MatchResult(required_skill=k8s, candidate_skill=empty, match_type="UNKNOWN", confidence=0.0, weight=0.0, reason="Missing"),
+    ]
+    event = SimpleNamespace(
+        profile_resolved=None,
+        matching=SimpleNamespace(match_results=match_results),
+        candidate_experience=10,
+        experience_score=100.0,
+        candidate_education="PhD",
+        education_score=100.0,
+        candidate_projects=3,
+        extracted_text="Increased throughput by 30%, reduced latency by 40%, served 10 million requests.",
+    )
+    recs = generate_heuristics_recommendations(event)
+    k8s_rec = next(r for r in recs if r.id == "skill_missing_kubernetes")
+    assert k8s_rec.priority == "HIGH"
+    assert k8s_rec.estimated_score_gain == 25.0
