@@ -2,7 +2,9 @@
   {
     "id": "python",
     "canonical_name": "Python",
-    "aliases": ["Py"],
+    "aliases": [
+      "Py"
+    ],
     "abbreviations": [],
     "category": "Programming Languages",
     "subcategory": "General Purpose",
@@ -11,8 +13,13 @@
   {
     "id": "javascript",
     "canonical_name": "JavaScript",
-    "aliases": ["JS", "JavaScript Engine"],
-    "abbreviations": ["JS"],
+    "aliases": [
+      "JS",
+      "JavaScript Engine"
+    ],
+    "abbreviations": [
+      "JS"
+    ],
     "category": "Programming Languages",
     "subcategory": "Web Scripting",
     "technology_family": "Frontend Development"
@@ -20,8 +27,12 @@
   {
     "id": "typescript",
     "canonical_name": "TypeScript",
-    "aliases": ["TS"],
-    "abbreviations": ["TS"],
+    "aliases": [
+      "TS"
+    ],
+    "abbreviations": [
+      "TS"
+    ],
     "category": "Programming Languages",
     "subcategory": "Typed Scripting",
     "technology_family": "Frontend Development"
@@ -29,7 +40,10 @@
   {
     "id": "react",
     "canonical_name": "React",
-    "aliases": ["ReactJS", "React.js"],
+    "aliases": [
+      "ReactJS",
+      "React.js"
+    ],
     "abbreviations": [],
     "category": "Frontend Frameworks",
     "subcategory": "UI Libraries",
@@ -38,7 +52,9 @@
   {
     "id": "fastapi",
     "canonical_name": "FastAPI",
-    "aliases": ["Fast API"],
+    "aliases": [
+      "Fast API"
+    ],
     "abbreviations": [],
     "category": "Backend Frameworks",
     "subcategory": "REST APIs",
@@ -47,8 +63,14 @@
   {
     "id": "large_language_models",
     "canonical_name": "Large Language Models",
-    "aliases": ["Generative Language Models", "Generative AI", "GenAI"],
-    "abbreviations": ["LLM"],
+    "aliases": [
+      "Generative Language Models",
+      "Generative AI",
+      "GenAI"
+    ],
+    "abbreviations": [
+      "LLM"
+    ],
     "category": "Machine Learning",
     "subcategory": "Deep Learning",
     "technology_family": "Artificial Intelligence"
@@ -56,8 +78,12 @@
   {
     "id": "sql",
     "canonical_name": "SQL",
-    "aliases": ["Structured Query Language"],
-    "abbreviations": ["SQL"],
+    "aliases": [
+      "Structured Query Language"
+    ],
+    "abbreviations": [
+      "SQL"
+    ],
     "category": "Databases",
     "subcategory": "Relational Databases",
     "technology_family": "Data Engineering"
@@ -65,7 +91,9 @@
   {
     "id": "postgresql",
     "canonical_name": "PostgreSQL",
-    "aliases": ["Postgres"],
+    "aliases": [
+      "Postgres"
+    ],
     "abbreviations": [],
     "category": "Databases",
     "subcategory": "Relational Databases",
@@ -74,7 +102,9 @@
   {
     "id": "docker",
     "canonical_name": "Docker",
-    "aliases": ["Docker Container"],
+    "aliases": [
+      "Docker Container"
+    ],
     "abbreviations": [],
     "category": "DevOps Tools",
     "subcategory": "Containerization",
@@ -83,8 +113,12 @@
   {
     "id": "kubernetes",
     "canonical_name": "Kubernetes",
-    "aliases": ["K8s Container Orchestration"],
-    "abbreviations": ["K8s"],
+    "aliases": [
+      "K8s Container Orchestration"
+    ],
+    "abbreviations": [
+      "K8s"
+    ],
     "category": "DevOps Tools",
     "subcategory": "Container Orchestration",
     "technology_family": "DevOps"
@@ -92,8 +126,12 @@
   {
     "id": "html",
     "canonical_name": "HTML",
-    "aliases": ["HyperText Markup Language"],
-    "abbreviations": ["HTML"],
+    "aliases": [
+      "HyperText Markup Language"
+    ],
+    "abbreviations": [
+      "HTML"
+    ],
     "category": "Programming Languages",
     "subcategory": "Web Markup",
     "technology_family": "Frontend Development"
@@ -101,8 +139,12 @@
   {
     "id": "css",
     "canonical_name": "CSS",
-    "aliases": ["Cascading Style Sheets"],
-    "abbreviations": ["CSS"],
+    "aliases": [
+      "Cascading Style Sheets"
+    ],
+    "abbreviations": [
+      "CSS"
+    ],
     "category": "Programming Languages",
     "subcategory": "Web Styling",
     "technology_family": "Frontend Development"
@@ -110,7 +152,9 @@
   {
     "id": "flask",
     "canonical_name": "Flask",
-    "aliases": ["Flask Framework"],
+    "aliases": [
+      "Flask Framework"
+    ],
     "abbreviations": [],
     "category": "Backend Frameworks",
     "subcategory": "REST APIs",
@@ -119,7 +163,9 @@
   {
     "id": "backend_development",
     "canonical_name": "Backend Development",
-    "aliases": [],
+    "aliases": [
+      "Backend"
+    ],
     "abbreviations": [],
     "category": "Broad Category",
     "subcategory": "Engineering",
@@ -128,7 +174,9 @@
   {
     "id": "frontend_development",
     "canonical_name": "Frontend Development",
-    "aliases": [],
+    "aliases": [
+      "Frontend"
+    ],
     "abbreviations": [],
     "category": "Broad Category",
     "subcategory": "Engineering",
@@ -137,7 +185,10 @@
   {
     "id": "future.medical.radiology",
     "canonical_name": "Radiology",
-    "aliases": ["Radiological Imaging", "Medical Imaging"],
+    "aliases": [
+      "Radiological Imaging",
+      "Medical Imaging"
+    ],
     "abbreviations": [],
     "category": "Medical",
     "subcategory": "Radiology",
@@ -146,10 +197,3760 @@
   {
     "id": "future.finance.derivatives",
     "canonical_name": "Derivatives",
-    "aliases": ["Financial Derivatives", "Options and Futures"],
+    "aliases": [
+      "Financial Derivatives",
+      "Options and Futures"
+    ],
     "abbreviations": [],
     "category": "Finance",
     "subcategory": "Derivatives",
     "technology_family": "Finance"
+  },
+  {
+    "id": "active_directory",
+    "canonical_name": "Active Directory",
+    "aliases": [
+      "AD"
+    ],
+    "abbreviations": [],
+    "category": "Security & Identity",
+    "subcategory": "Identity Management",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "activemq",
+    "canonical_name": "ActiveMQ",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Messaging & Streaming",
+    "subcategory": "Message Brokers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "adobe_xd",
+    "canonical_name": "Adobe XD",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "UI Prototyping",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "after_effects",
+    "canonical_name": "Adobe After Effects",
+    "aliases": [
+      "After Effects"
+    ],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "Motion Graphics",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "agents",
+    "canonical_name": "AI Agents",
+    "aliases": [
+      "Agents",
+      "LLM Agents"
+    ],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Agentic AI",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "agile",
+    "canonical_name": "Agile",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Software Methodologies",
+    "technology_family": "Software Engineering"
+  },
+  {
+    "id": "ai",
+    "canonical_name": "AI",
+    "aliases": [
+      "Artificial Intelligence"
+    ],
+    "abbreviations": [
+      "AI"
+    ],
+    "category": "Machine Learning",
+    "subcategory": "Core AI",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "airflow",
+    "canonical_name": "Apache Airflow",
+    "aliases": [
+      "Airflow"
+    ],
+    "abbreviations": [],
+    "category": "Data Engineering",
+    "subcategory": "Workflow Orchestration",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "airtable",
+    "canonical_name": "Airtable",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Project Management",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "akamai",
+    "canonical_name": "Akamai",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "CDN & Edge",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "alienvault",
+    "canonical_name": "AlienVault",
+    "aliases": [
+      "OTX"
+    ],
+    "abbreviations": [],
+    "category": "Security Operations",
+    "subcategory": "SIEM",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "angular",
+    "canonical_name": "Angular",
+    "aliases": [
+      "AngularJS"
+    ],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "SPA Frameworks",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "ansible",
+    "canonical_name": "Ansible",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "DevOps Tools",
+    "subcategory": "Configuration Management",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "ant",
+    "canonical_name": "Apache Ant",
+    "aliases": [
+      "Ant"
+    ],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "JVM Build Tools",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "apache",
+    "canonical_name": "Apache HTTP Server",
+    "aliases": [
+      "Apache",
+      "httpd"
+    ],
+    "abbreviations": [],
+    "category": "Web Servers",
+    "subcategory": "HTTP Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "apollo",
+    "canonical_name": "Apollo GraphQL",
+    "aliases": [
+      "Apollo"
+    ],
+    "abbreviations": [],
+    "category": "APIs & Protocols",
+    "subcategory": "GraphQL",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "appdynamics",
+    "canonical_name": "AppDynamics",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "APM",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "appium",
+    "canonical_name": "Appium",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "Mobile Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "ar_vr",
+    "canonical_name": "AR/VR",
+    "aliases": [
+      "Augmented Reality",
+      "Virtual Reality"
+    ],
+    "abbreviations": [],
+    "category": "Emerging Tech",
+    "subcategory": "Immersive Computing",
+    "technology_family": "Game Development"
+  },
+  {
+    "id": "arcsight",
+    "canonical_name": "ArcSight",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Operations",
+    "subcategory": "SIEM",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "asana",
+    "canonical_name": "Asana",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Project Management",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "athena",
+    "canonical_name": "Amazon Athena",
+    "aliases": [
+      "Athena"
+    ],
+    "abbreviations": [],
+    "category": "Data Engineering",
+    "subcategory": "Query Engines",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "aurelia",
+    "canonical_name": "Aurelia",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "SPA Frameworks",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "aurora",
+    "canonical_name": "Amazon Aurora",
+    "aliases": [
+      "AWS Aurora"
+    ],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "Relational Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "authorize_net",
+    "canonical_name": "Authorize.Net",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Payments & Integrations",
+    "subcategory": "Payment Gateways",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "aws",
+    "canonical_name": "AWS",
+    "aliases": [
+      "Amazon Web Services"
+    ],
+    "abbreviations": [
+      "AWS"
+    ],
+    "category": "Cloud Platforms",
+    "subcategory": "Public Cloud",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "azure",
+    "canonical_name": "Microsoft Azure",
+    "aliases": [
+      "Azure"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "Public Cloud",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "babel",
+    "canonical_name": "Babel",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "JS Transpilers",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "backbone_js",
+    "canonical_name": "Backbone.js",
+    "aliases": [
+      "Backbone"
+    ],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "SPA Frameworks",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "bash",
+    "canonical_name": "Bash",
+    "aliases": [
+      "Bourne Again Shell"
+    ],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Shell Scripting",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "bdd",
+    "canonical_name": "BDD",
+    "aliases": [
+      "Behavior-Driven Development"
+    ],
+    "abbreviations": [
+      "BDD"
+    ],
+    "category": "Testing & QA",
+    "subcategory": "Testing Methodologies",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "bgp",
+    "canonical_name": "BGP",
+    "aliases": [
+      "Border Gateway Protocol"
+    ],
+    "abbreviations": [
+      "BGP"
+    ],
+    "category": "Networking",
+    "subcategory": "Routing Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "big_data",
+    "canonical_name": "Big Data",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Engineering",
+    "subcategory": "Distributed Data",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "bigcommerce",
+    "canonical_name": "BigCommerce",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "E-Commerce Platforms",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "bitbucket",
+    "canonical_name": "Bitbucket",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "DevOps Tools",
+    "subcategory": "Version Control",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "blockchain",
+    "canonical_name": "Blockchain",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Web3 & Blockchain",
+    "subcategory": "Distributed Ledgers",
+    "technology_family": "Web3 & Blockchain"
+  },
+  {
+    "id": "bootstrap",
+    "canonical_name": "Bootstrap",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "CSS Frameworks",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "bower",
+    "canonical_name": "Bower",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Package Managers",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "braintree",
+    "canonical_name": "Braintree",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Payments & Integrations",
+    "subcategory": "Payment Gateways",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "burp_suite",
+    "canonical_name": "Burp Suite",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Web Application Security",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "c",
+    "canonical_name": "C",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Systems Programming",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "c",
+    "canonical_name": "C#",
+    "aliases": [
+      "CSharp"
+    ],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "General Purpose",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "c",
+    "canonical_name": "C++",
+    "aliases": [
+      "CPP"
+    ],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Systems Programming",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "cakephp",
+    "canonical_name": "CakePHP",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "cassandra",
+    "canonical_name": "Apache Cassandra",
+    "aliases": [
+      "Cassandra"
+    ],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "NoSQL Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "celery",
+    "canonical_name": "Celery",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Task Queues",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "ci_cd",
+    "canonical_name": "CI/CD",
+    "aliases": [
+      "Continuous Integration",
+      "Continuous Delivery"
+    ],
+    "abbreviations": [
+      "CI/CD"
+    ],
+    "category": "DevOps Tools",
+    "subcategory": "Continuous Integration",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "clang",
+    "canonical_name": "Clang",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "C/C++ Compilers",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "cloud_computing",
+    "canonical_name": "Cloud Computing",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Cloud Architecture",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "cloudflare",
+    "canonical_name": "Cloudflare",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "CDN & Edge",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "cmake",
+    "canonical_name": "CMake",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "C/C++ Build Systems",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "codeigniter",
+    "canonical_name": "CodeIgniter",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "composer",
+    "canonical_name": "Composer",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Package Managers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "comprehend",
+    "canonical_name": "Amazon Comprehend",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Cloud NLP",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "computer_vision",
+    "canonical_name": "Computer Vision",
+    "aliases": [],
+    "abbreviations": [
+      "CV"
+    ],
+    "category": "Machine Learning",
+    "subcategory": "Deep Learning",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "conda",
+    "canonical_name": "Conda",
+    "aliases": [
+      "Anaconda"
+    ],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "Environment Management",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "confluence",
+    "canonical_name": "Confluence",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Documentation",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "contentful",
+    "canonical_name": "Contentful",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "Headless CMS",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "couchdb",
+    "canonical_name": "CouchDB",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "NoSQL Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "cryptography",
+    "canonical_name": "Cryptography",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Engineering",
+    "subcategory": "Encryption",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "cybersecurity",
+    "canonical_name": "Cybersecurity",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Security",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "cypress",
+    "canonical_name": "Cypress",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "E2E Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "dart",
+    "canonical_name": "Dart",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Mobile Scripting",
+    "technology_family": "Mobile Development"
+  },
+  {
+    "id": "data_analysis",
+    "canonical_name": "Data Analysis",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "Analytics",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "data_engineering",
+    "canonical_name": "Data Engineering",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Data Management",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "data_science",
+    "canonical_name": "Data Science",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "Analytics",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "data_visualization",
+    "canonical_name": "Data Visualization",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "BI & Visualization",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "databases",
+    "canonical_name": "Databases",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Data Management",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "datadog",
+    "canonical_name": "Datadog",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Monitoring & APM",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "debugging",
+    "canonical_name": "Debugging",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Software Engineering",
+    "subcategory": "Core Engineering",
+    "technology_family": "Software Engineering"
+  },
+  {
+    "id": "deep_learning",
+    "canonical_name": "Deep Learning",
+    "aliases": [],
+    "abbreviations": [
+      "DL"
+    ],
+    "category": "Machine Learning",
+    "subcategory": "Neural Networks",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "devops",
+    "canonical_name": "DevOps",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Engineering",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "dhcp",
+    "canonical_name": "DHCP",
+    "aliases": [
+      "Dynamic Host Configuration Protocol"
+    ],
+    "abbreviations": [
+      "DHCP"
+    ],
+    "category": "Networking",
+    "subcategory": "Network Services",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "digital_forensics",
+    "canonical_name": "Digital Forensics",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Operations",
+    "subcategory": "Incident Investigation",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "digitalocean",
+    "canonical_name": "DigitalOcean",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "Cloud Hosting",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "django",
+    "canonical_name": "Django",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "dns",
+    "canonical_name": "DNS",
+    "aliases": [
+      "Domain Name System"
+    ],
+    "abbreviations": [
+      "DNS"
+    ],
+    "category": "Networking",
+    "subcategory": "Network Services",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "drupal",
+    "canonical_name": "Drupal",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "CMS Platforms",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "dynamodb",
+    "canonical_name": "Amazon DynamoDB",
+    "aliases": [
+      "DynamoDB"
+    ],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "NoSQL Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "dynatrace",
+    "canonical_name": "Dynatrace",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "APM",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "e2e_testing",
+    "canonical_name": "E2E Testing",
+    "aliases": [
+      "End-to-End Testing"
+    ],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "End-to-End Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "ebs",
+    "canonical_name": "Amazon EBS",
+    "aliases": [
+      "EBS"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Cloud Storage",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "ecs",
+    "canonical_name": "Amazon ECS",
+    "aliases": [
+      "ECS"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Container Services",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "efs",
+    "canonical_name": "Amazon EFS",
+    "aliases": [
+      "EFS"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Cloud Storage",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "eigrp",
+    "canonical_name": "EIGRP",
+    "aliases": [],
+    "abbreviations": [
+      "EIGRP"
+    ],
+    "category": "Networking",
+    "subcategory": "Routing Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "eks",
+    "canonical_name": "Amazon EKS",
+    "aliases": [
+      "EKS"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Container Orchestration",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "elasticsearch",
+    "canonical_name": "Elasticsearch",
+    "aliases": [
+      "Elastic"
+    ],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "Search Engines",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "ember_js",
+    "canonical_name": "Ember.js",
+    "aliases": [
+      "Ember"
+    ],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "SPA Frameworks",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "emr",
+    "canonical_name": "Amazon EMR",
+    "aliases": [
+      "EMR"
+    ],
+    "abbreviations": [],
+    "category": "Data Engineering",
+    "subcategory": "Big Data Processing",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "ethical_hacking",
+    "canonical_name": "Ethical Hacking",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Penetration Testing",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "eventbridge",
+    "canonical_name": "Amazon EventBridge",
+    "aliases": [
+      "EventBridge"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Event Bus",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "excel",
+    "canonical_name": "Microsoft Excel",
+    "aliases": [
+      "Excel"
+    ],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Spreadsheets",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "express",
+    "canonical_name": "Express.js",
+    "aliases": [
+      "Express",
+      "ExpressJS"
+    ],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "REST APIs",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "fargate",
+    "canonical_name": "AWS Fargate",
+    "aliases": [
+      "Fargate"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Serverless Containers",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "fastly",
+    "canonical_name": "Fastly",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "CDN & Edge",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "figma",
+    "canonical_name": "Figma",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "UI Prototyping",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "fluentd",
+    "canonical_name": "Fluentd",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Log Aggregation",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "flutter",
+    "canonical_name": "Flutter",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Mobile Frameworks",
+    "subcategory": "Cross-Platform Mobile",
+    "technology_family": "Mobile Development"
+  },
+  {
+    "id": "forecast",
+    "canonical_name": "Amazon Forecast",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Time Series",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "fraud_detector",
+    "canonical_name": "Amazon Fraud Detector",
+    "aliases": [
+      "Fraud Detector"
+    ],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Anomaly Detection",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "fsx",
+    "canonical_name": "Amazon FSx",
+    "aliases": [
+      "FSx"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Cloud Storage",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "ftp",
+    "canonical_name": "FTP",
+    "aliases": [],
+    "abbreviations": [
+      "FTP"
+    ],
+    "category": "Networking",
+    "subcategory": "File Transfer Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "fullstack",
+    "canonical_name": "Full Stack",
+    "aliases": [
+      "Full Stack",
+      "Full-Stack"
+    ],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Engineering",
+    "technology_family": "Software Engineering"
+  },
+  {
+    "id": "game_development",
+    "canonical_name": "Game Development",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Engineering",
+    "technology_family": "Game Development"
+  },
+  {
+    "id": "gcc",
+    "canonical_name": "GCC",
+    "aliases": [
+      "GNU Compiler Collection"
+    ],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "C/C++ Compilers",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "gcp",
+    "canonical_name": "Google Cloud Platform",
+    "aliases": [
+      "GCP",
+      "Google Cloud"
+    ],
+    "abbreviations": [
+      "GCP"
+    ],
+    "category": "Cloud Platforms",
+    "subcategory": "Public Cloud",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "gdb",
+    "canonical_name": "GDB",
+    "aliases": [
+      "GNU Debugger"
+    ],
+    "abbreviations": [],
+    "category": "Debugging & Profiling",
+    "subcategory": "Debuggers",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "ghost",
+    "canonical_name": "Ghost",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "Publishing CMS",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "git",
+    "canonical_name": "Git",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "DevOps Tools",
+    "subcategory": "Version Control",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "github",
+    "canonical_name": "GitHub",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "DevOps Tools",
+    "subcategory": "Version Control",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "gitlab",
+    "canonical_name": "GitLab",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "DevOps Tools",
+    "subcategory": "Version Control",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "glacier",
+    "canonical_name": "Amazon S3 Glacier",
+    "aliases": [
+      "Glacier"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Archival Storage",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "glassfish",
+    "canonical_name": "GlassFish",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Web Servers",
+    "subcategory": "Application Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "glue",
+    "canonical_name": "AWS Glue",
+    "aliases": [
+      "Glue"
+    ],
+    "abbreviations": [],
+    "category": "Data Engineering",
+    "subcategory": "ETL",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "go",
+    "canonical_name": "Go",
+    "aliases": [
+      "Golang"
+    ],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Systems Programming",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "gradle",
+    "canonical_name": "Gradle",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "JVM Build Tools",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "grafana",
+    "canonical_name": "Grafana",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Metrics Visualization",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "graphql",
+    "canonical_name": "GraphQL",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "APIs & Protocols",
+    "subcategory": "API Query Languages",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "graylog",
+    "canonical_name": "Graylog",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Log Management",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "grpc",
+    "canonical_name": "gRPC",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "APIs & Protocols",
+    "subcategory": "RPC Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "grunt",
+    "canonical_name": "Grunt",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Task Runners",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "gulp",
+    "canonical_name": "Gulp",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Task Runners",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "gunicorn",
+    "canonical_name": "Gunicorn",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "WSGI Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "hadoop",
+    "canonical_name": "Apache Hadoop",
+    "aliases": [
+      "Hadoop"
+    ],
+    "abbreviations": [],
+    "category": "Data Engineering",
+    "subcategory": "Big Data Processing",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "heroku",
+    "canonical_name": "Heroku",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "PaaS",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "http_https",
+    "canonical_name": "HTTP/HTTPS",
+    "aliases": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "Web Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "hubspot",
+    "canonical_name": "HubSpot",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CRM & Marketing",
+    "subcategory": "CRM Platforms",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "iam",
+    "canonical_name": "IAM",
+    "aliases": [
+      "Identity and Access Management"
+    ],
+    "abbreviations": [
+      "IAM"
+    ],
+    "category": "Security & Identity",
+    "subcategory": "Access Management",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "icinga",
+    "canonical_name": "Icinga",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Infrastructure Monitoring",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "icmp",
+    "canonical_name": "ICMP",
+    "aliases": [],
+    "abbreviations": [
+      "ICMP"
+    ],
+    "category": "Networking",
+    "subcategory": "Network Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "iis",
+    "canonical_name": "IIS",
+    "aliases": [
+      "Internet Information Services"
+    ],
+    "abbreviations": [],
+    "category": "Web Servers",
+    "subcategory": "HTTP Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "illustrator",
+    "canonical_name": "Adobe Illustrator",
+    "aliases": [
+      "Illustrator"
+    ],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "Vector Graphics",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "imap",
+    "canonical_name": "IMAP",
+    "aliases": [],
+    "abbreviations": [
+      "IMAP"
+    ],
+    "category": "Networking",
+    "subcategory": "Email Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "incident_response",
+    "canonical_name": "Incident Response",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Operations",
+    "subcategory": "SOC Operations",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "information_security",
+    "canonical_name": "Information Security",
+    "aliases": [
+      "InfoSec"
+    ],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Security",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "integration_testing",
+    "canonical_name": "Integration Testing",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "Software Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "invision",
+    "canonical_name": "InVision",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "UI Prototyping",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "iot_analytics",
+    "canonical_name": "AWS IoT Analytics",
+    "aliases": [
+      "IoT Analytics"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "IoT Services",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "iot_core",
+    "canonical_name": "AWS IoT Core",
+    "aliases": [
+      "IoT Core"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "IoT Services",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "iot_events",
+    "canonical_name": "AWS IoT Events",
+    "aliases": [
+      "IoT Events"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "IoT Services",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "iot_greengrass",
+    "canonical_name": "AWS IoT Greengrass",
+    "aliases": [
+      "IoT Greengrass"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "IoT Services",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "iot_sitewise",
+    "canonical_name": "AWS IoT SiteWise",
+    "aliases": [
+      "IoT SiteWise"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "IoT Services",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "ipfix",
+    "canonical_name": "IPFIX",
+    "aliases": [],
+    "abbreviations": [
+      "IPFIX"
+    ],
+    "category": "Networking",
+    "subcategory": "Network Telemetry",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "ipsec",
+    "canonical_name": "IPsec",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "VPN & Tunneling",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "jasmine",
+    "canonical_name": "Jasmine",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "JS Testing Frameworks",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "java",
+    "canonical_name": "Java",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "General Purpose",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "jboss",
+    "canonical_name": "JBoss",
+    "aliases": [
+      "WildFly"
+    ],
+    "abbreviations": [],
+    "category": "Web Servers",
+    "subcategory": "Application Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "jenkins",
+    "canonical_name": "Jenkins",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "DevOps Tools",
+    "subcategory": "CI/CD Servers",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "jest",
+    "canonical_name": "Jest",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "JS Testing Frameworks",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "jetty",
+    "canonical_name": "Jetty",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Web Servers",
+    "subcategory": "Application Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "jira",
+    "canonical_name": "Jira",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Issue Tracking",
+    "technology_family": "Software Engineering"
+  },
+  {
+    "id": "joomla",
+    "canonical_name": "Joomla",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "CMS Platforms",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "jquery",
+    "canonical_name": "jQuery",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "DOM Libraries",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "jwt",
+    "canonical_name": "JWT",
+    "aliases": [
+      "JSON Web Token"
+    ],
+    "abbreviations": [
+      "JWT"
+    ],
+    "category": "Security & Identity",
+    "subcategory": "Authentication Tokens",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "kafka",
+    "canonical_name": "Apache Kafka",
+    "aliases": [
+      "Kafka"
+    ],
+    "abbreviations": [],
+    "category": "Messaging & Streaming",
+    "subcategory": "Event Streaming",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "kanban",
+    "canonical_name": "Kanban",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Software Methodologies",
+    "technology_family": "Software Engineering"
+  },
+  {
+    "id": "karma",
+    "canonical_name": "Karma",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "Test Runners",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "kendra",
+    "canonical_name": "Amazon Kendra",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Enterprise Search",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "keras",
+    "canonical_name": "Keras",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Deep Learning",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "kerberos",
+    "canonical_name": "Kerberos",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security & Identity",
+    "subcategory": "Authentication Protocols",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "kibana",
+    "canonical_name": "Kibana",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Log Visualization",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "kinesis",
+    "canonical_name": "Amazon Kinesis",
+    "aliases": [
+      "Kinesis"
+    ],
+    "abbreviations": [],
+    "category": "Data Engineering",
+    "subcategory": "Stream Processing",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "kotlin",
+    "canonical_name": "Kotlin",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "General Purpose",
+    "technology_family": "Mobile Development"
+  },
+  {
+    "id": "lambda",
+    "canonical_name": "AWS Lambda",
+    "aliases": [
+      "Lambda"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Serverless Compute",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "langchain",
+    "canonical_name": "LangChain",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "LLM Frameworks",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "laravel",
+    "canonical_name": "Laravel",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "ldap",
+    "canonical_name": "LDAP",
+    "aliases": [],
+    "abbreviations": [
+      "LDAP"
+    ],
+    "category": "Security & Identity",
+    "subcategory": "Directory Services",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "less",
+    "canonical_name": "LESS",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "CSS Preprocessors",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "lex",
+    "canonical_name": "Amazon Lex",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Conversational AI",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "linode",
+    "canonical_name": "Linode",
+    "aliases": [
+      "Akamai Connected Cloud"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "Cloud Hosting",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "linux",
+    "canonical_name": "Linux",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Operating Systems",
+    "subcategory": "Unix-like OS",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "lldb",
+    "canonical_name": "LLDB",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Debugging & Profiling",
+    "subcategory": "Debuggers",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "logstash",
+    "canonical_name": "Logstash",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Log Aggregation",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "lookout_for_equipment",
+    "canonical_name": "Amazon Lookout for Equipment",
+    "aliases": [
+      "Lookout for Equipment"
+    ],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Predictive Maintenance",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "lookout_for_vision",
+    "canonical_name": "Amazon Lookout for Vision",
+    "aliases": [
+      "Lookout for Vision"
+    ],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Computer Vision",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "machine_learning",
+    "canonical_name": "Machine Learning",
+    "aliases": [],
+    "abbreviations": [
+      "ML"
+    ],
+    "category": "Machine Learning",
+    "subcategory": "Core ML",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "magento",
+    "canonical_name": "Magento",
+    "aliases": [
+      "Adobe Commerce"
+    ],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "E-Commerce Platforms",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "mailchimp",
+    "canonical_name": "Mailchimp",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CRM & Marketing",
+    "subcategory": "Email Marketing",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "make",
+    "canonical_name": "Make",
+    "aliases": [
+      "Makefile"
+    ],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Build Automation",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "mariadb",
+    "canonical_name": "MariaDB",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "Relational Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "marketo",
+    "canonical_name": "Marketo",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CRM & Marketing",
+    "subcategory": "Marketing Automation",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "matplotlib",
+    "canonical_name": "Matplotlib",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "Visualization Libraries",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "maven",
+    "canonical_name": "Apache Maven",
+    "aliases": [
+      "Maven"
+    ],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "JVM Build Tools",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "metasploit",
+    "canonical_name": "Metasploit",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Exploitation Frameworks",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "meteor_js",
+    "canonical_name": "Meteor.js",
+    "aliases": [
+      "Meteor"
+    ],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "Fullstack JS Frameworks",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "microservices",
+    "canonical_name": "Microservices",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Software Architecture",
+    "subcategory": "Distributed Systems",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "microsoft_teams",
+    "canonical_name": "Microsoft Teams",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Team Communication",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "mlops",
+    "canonical_name": "MLOps",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "ML Infrastructure",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "mobx",
+    "canonical_name": "MobX",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "State Management",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "mocha",
+    "canonical_name": "Mocha",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "JS Testing Frameworks",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "mod_wsgi",
+    "canonical_name": "mod_wsgi",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "WSGI Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "monday_com",
+    "canonical_name": "Monday.com",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Project Management",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "mongodb",
+    "canonical_name": "MongoDB",
+    "aliases": [
+      "Mongo"
+    ],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "NoSQL Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "monitron",
+    "canonical_name": "Amazon Monitron",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Predictive Maintenance",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "mysql",
+    "canonical_name": "MySQL",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "Relational Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "nagios",
+    "canonical_name": "Nagios",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Infrastructure Monitoring",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "nessus",
+    "canonical_name": "Nessus",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Vulnerability Scanners",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "netconf",
+    "canonical_name": "NETCONF",
+    "aliases": [],
+    "abbreviations": [
+      "NETCONF"
+    ],
+    "category": "Networking",
+    "subcategory": "Network Automation",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "netflow",
+    "canonical_name": "NetFlow",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "Network Telemetry",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "netlify",
+    "canonical_name": "Netlify",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "Frontend Hosting",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "network_administration",
+    "canonical_name": "Network Administration",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "Network Operations",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "network_security",
+    "canonical_name": "Network Security",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Engineering",
+    "subcategory": "Network Defense",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "new_relic",
+    "canonical_name": "New Relic",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "APM",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "nexpose",
+    "canonical_name": "Nexpose",
+    "aliases": [
+      "Rapid7 Nexpose"
+    ],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Vulnerability Scanners",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "next_js",
+    "canonical_name": "Next.js",
+    "aliases": [
+      "NextJS"
+    ],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "React Meta-Frameworks",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "nfv",
+    "canonical_name": "NFV",
+    "aliases": [
+      "Network Functions Virtualization"
+    ],
+    "abbreviations": [
+      "NFV"
+    ],
+    "category": "Networking",
+    "subcategory": "Virtual Networking",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "nginx",
+    "canonical_name": "Nginx",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Web Servers",
+    "subcategory": "Reverse Proxy & HTTP",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "ngrx",
+    "canonical_name": "NgRx",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "State Management",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "nlp",
+    "canonical_name": "NLP",
+    "aliases": [
+      "Natural Language Processing"
+    ],
+    "abbreviations": [
+      "NLP"
+    ],
+    "category": "Machine Learning",
+    "subcategory": "Natural Language Processing",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "nmap",
+    "canonical_name": "Nmap",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Network Scanning",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "node_js",
+    "canonical_name": "Node.js",
+    "aliases": [
+      "NodeJS",
+      "Node"
+    ],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "JS Runtimes",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "nosql",
+    "canonical_name": "NoSQL",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "NoSQL Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "notion",
+    "canonical_name": "Notion",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Documentation",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "npm",
+    "canonical_name": "npm",
+    "aliases": [
+      "Node Package Manager"
+    ],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Package Managers",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "numpy",
+    "canonical_name": "NumPy",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "Numerical Computing",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "oauth",
+    "canonical_name": "OAuth",
+    "aliases": [
+      "OAuth 2.0",
+      "OAuth2"
+    ],
+    "abbreviations": [],
+    "category": "Security & Identity",
+    "subcategory": "Authorization Frameworks",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "object_oriented_programming",
+    "canonical_name": "Object-Oriented Programming",
+    "aliases": [
+      "OOP"
+    ],
+    "abbreviations": [
+      "OOP"
+    ],
+    "category": "Software Engineering",
+    "subcategory": "Programming Paradigms",
+    "technology_family": "Software Engineering"
+  },
+  {
+    "id": "objective_c",
+    "canonical_name": "Objective-C",
+    "aliases": [
+      "Obj-C"
+    ],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Mobile Scripting",
+    "technology_family": "Mobile Development"
+  },
+  {
+    "id": "openapi",
+    "canonical_name": "OpenAPI",
+    "aliases": [
+      "OpenAPI Specification"
+    ],
+    "abbreviations": [],
+    "category": "APIs & Protocols",
+    "subcategory": "API Specification",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "openflow",
+    "canonical_name": "OpenFlow",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "Software-Defined Networking",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "openid_connect",
+    "canonical_name": "OpenID Connect",
+    "aliases": [
+      "OIDC"
+    ],
+    "abbreviations": [
+      "OIDC"
+    ],
+    "category": "Security & Identity",
+    "subcategory": "Authentication Protocols",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "openvas",
+    "canonical_name": "OpenVAS",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Vulnerability Scanners",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "opsgenie",
+    "canonical_name": "Opsgenie",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Incident Management",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "oracle",
+    "canonical_name": "Oracle Database",
+    "aliases": [
+      "Oracle",
+      "Oracle DB"
+    ],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "Relational Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "ospf",
+    "canonical_name": "OSPF",
+    "aliases": [],
+    "abbreviations": [
+      "OSPF"
+    ],
+    "category": "Networking",
+    "subcategory": "Routing Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "owasp_zap",
+    "canonical_name": "OWASP ZAP",
+    "aliases": [
+      "ZAP"
+    ],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Web Application Security",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "packet_capture",
+    "canonical_name": "Packet Capture",
+    "aliases": [
+      "PCAP"
+    ],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "Traffic Analysis",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "pagerduty",
+    "canonical_name": "PagerDuty",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Incident Management",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "pandas",
+    "canonical_name": "Pandas",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "Data Manipulation",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "panorama",
+    "canonical_name": "Palo Alto Panorama",
+    "aliases": [
+      "Panorama"
+    ],
+    "abbreviations": [],
+    "category": "Security Operations",
+    "subcategory": "Firewall Management",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "parcel",
+    "canonical_name": "Parcel",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Module Bundlers",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "pardot",
+    "canonical_name": "Pardot",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CRM & Marketing",
+    "subcategory": "Marketing Automation",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "paypal",
+    "canonical_name": "PayPal",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Payments & Integrations",
+    "subcategory": "Payment Gateways",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "penetration_testing",
+    "canonical_name": "Penetration Testing",
+    "aliases": [
+      "Pentesting"
+    ],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Offensive Security",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "personalize",
+    "canonical_name": "Amazon Personalize",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Recommendation Systems",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "photoshop",
+    "canonical_name": "Adobe Photoshop",
+    "aliases": [
+      "Photoshop"
+    ],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "Image Editing",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "php",
+    "canonical_name": "PHP",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Web Scripting",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "pip",
+    "canonical_name": "pip",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Package Managers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "playwright",
+    "canonical_name": "Playwright",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "E2E Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "polly",
+    "canonical_name": "Amazon Polly",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Speech Synthesis",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "polymer",
+    "canonical_name": "Polymer",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "Web Components",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "pop3",
+    "canonical_name": "POP3",
+    "aliases": [],
+    "abbreviations": [
+      "POP3"
+    ],
+    "category": "Networking",
+    "subcategory": "Email Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "postman",
+    "canonical_name": "Postman",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "APIs & Protocols",
+    "subcategory": "API Testing",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "power_bi",
+    "canonical_name": "Power BI",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "BI & Visualization",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "powershell",
+    "canonical_name": "PowerShell",
+    "aliases": [
+      "pwsh"
+    ],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Shell Scripting",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "premiere_pro",
+    "canonical_name": "Adobe Premiere Pro",
+    "aliases": [
+      "Premiere Pro"
+    ],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "Video Editing",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "prismic",
+    "canonical_name": "Prismic",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "Headless CMS",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "profiling",
+    "canonical_name": "Profiling",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Debugging & Profiling",
+    "subcategory": "Performance Analysis",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "prometheus",
+    "canonical_name": "Prometheus",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Metrics & Alerting",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "prompt_engineering",
+    "canonical_name": "Prompt Engineering",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Generative AI",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "puma",
+    "canonical_name": "Puma",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "puppeteer",
+    "canonical_name": "Puppeteer",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "Browser Automation",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "pytest",
+    "canonical_name": "pytest",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "Python Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "pytorch",
+    "canonical_name": "PyTorch",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Deep Learning",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "qradar",
+    "canonical_name": "IBM QRadar",
+    "aliases": [
+      "QRadar"
+    ],
+    "abbreviations": [],
+    "category": "Security Operations",
+    "subcategory": "SIEM",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "qualys",
+    "canonical_name": "Qualys",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Vulnerability Management",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "rabbitmq",
+    "canonical_name": "RabbitMQ",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Messaging & Streaming",
+    "subcategory": "Message Brokers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "radius",
+    "canonical_name": "RADIUS",
+    "aliases": [],
+    "abbreviations": [
+      "RADIUS"
+    ],
+    "category": "Security & Identity",
+    "subcategory": "Network Authentication",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "rds",
+    "canonical_name": "Amazon RDS",
+    "aliases": [
+      "RDS"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Managed Databases",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "react_native",
+    "canonical_name": "React Native",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Mobile Frameworks",
+    "subcategory": "Cross-Platform Mobile",
+    "technology_family": "Mobile Development"
+  },
+  {
+    "id": "redis",
+    "canonical_name": "Redis",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "In-Memory Cache",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "redshift",
+    "canonical_name": "Amazon Redshift",
+    "aliases": [
+      "Redshift"
+    ],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "Data Warehousing",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "redux",
+    "canonical_name": "Redux",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "State Management",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "rekognition",
+    "canonical_name": "Amazon Rekognition",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Computer Vision",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "relay",
+    "canonical_name": "Relay",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "GraphQL Clients",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "rest",
+    "canonical_name": "REST",
+    "aliases": [
+      "RESTful APIs",
+      "REST API"
+    ],
+    "abbreviations": [
+      "REST"
+    ],
+    "category": "APIs & Protocols",
+    "subcategory": "API Architecture",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "restconf",
+    "canonical_name": "RESTCONF",
+    "aliases": [],
+    "abbreviations": [
+      "RESTCONF"
+    ],
+    "category": "Networking",
+    "subcategory": "Network Automation",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "rip",
+    "canonical_name": "RIP",
+    "aliases": [],
+    "abbreviations": [
+      "RIP"
+    ],
+    "category": "Networking",
+    "subcategory": "Routing Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "rollup",
+    "canonical_name": "Rollup",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Module Bundlers",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "rspec",
+    "canonical_name": "RSpec",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "Ruby Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "ruby",
+    "canonical_name": "Ruby",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "General Purpose",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "ruby_on_rails",
+    "canonical_name": "Ruby on Rails",
+    "aliases": [
+      "Rails"
+    ],
+    "abbreviations": [
+      "RoR"
+    ],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "rust",
+    "canonical_name": "Rust",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Systems Programming",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "rxjs",
+    "canonical_name": "RxJS",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "Reactive Programming",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "s3",
+    "canonical_name": "Amazon S3",
+    "aliases": [
+      "S3"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Object Storage",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "sagemaker",
+    "canonical_name": "Amazon SageMaker",
+    "aliases": [
+      "SageMaker"
+    ],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Cloud ML Platforms",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "salesforce",
+    "canonical_name": "Salesforce",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CRM & Marketing",
+    "subcategory": "CRM Platforms",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "saml",
+    "canonical_name": "SAML",
+    "aliases": [],
+    "abbreviations": [
+      "SAML"
+    ],
+    "category": "Security & Identity",
+    "subcategory": "Single Sign-On",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "sanity",
+    "canonical_name": "Sanity",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "Headless CMS",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "sass",
+    "canonical_name": "Sass",
+    "aliases": [
+      "SCSS"
+    ],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "CSS Preprocessors",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "scala",
+    "canonical_name": "Scala",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Functional & JVM",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "scikit_learn",
+    "canonical_name": "Scikit-learn",
+    "aliases": [
+      "sklearn"
+    ],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Classical ML",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "scrum",
+    "canonical_name": "Scrum",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Software Methodologies",
+    "technology_family": "Software Engineering"
+  },
+  {
+    "id": "sdn",
+    "canonical_name": "SDN",
+    "aliases": [
+      "Software-Defined Networking"
+    ],
+    "abbreviations": [
+      "SDN"
+    ],
+    "category": "Networking",
+    "subcategory": "Software-Defined Networking",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "seaborn",
+    "canonical_name": "Seaborn",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "Visualization Libraries",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "selenium",
+    "canonical_name": "Selenium",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "E2E Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "sendgrid",
+    "canonical_name": "SendGrid",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Payments & Integrations",
+    "subcategory": "Email APIs",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "sensu",
+    "canonical_name": "Sensu",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Infrastructure Monitoring",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "serverless",
+    "canonical_name": "Serverless",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Serverless Architecture",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "sflow",
+    "canonical_name": "sFlow",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "Network Telemetry",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "sftp",
+    "canonical_name": "SFTP",
+    "aliases": [],
+    "abbreviations": [
+      "SFTP"
+    ],
+    "category": "Networking",
+    "subcategory": "File Transfer Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "shell_scripting",
+    "canonical_name": "Shell Scripting",
+    "aliases": [
+      "Shell"
+    ],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Shell Scripting",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "shopify",
+    "canonical_name": "Shopify",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "E-Commerce Platforms",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "sketch",
+    "canonical_name": "Sketch",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "UI Prototyping",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "slack",
+    "canonical_name": "Slack",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Team Communication",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "smart_contracts",
+    "canonical_name": "Smart Contracts",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Web3 & Blockchain",
+    "subcategory": "Decentralized Apps",
+    "technology_family": "Web3 & Blockchain"
+  },
+  {
+    "id": "smartsheet",
+    "canonical_name": "Smartsheet",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Project Management",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "smtp",
+    "canonical_name": "SMTP",
+    "aliases": [],
+    "abbreviations": [
+      "SMTP"
+    ],
+    "category": "Networking",
+    "subcategory": "Email Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "snmp",
+    "canonical_name": "SNMP",
+    "aliases": [],
+    "abbreviations": [
+      "SNMP"
+    ],
+    "category": "Networking",
+    "subcategory": "Network Monitoring",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "sns",
+    "canonical_name": "Amazon SNS",
+    "aliases": [
+      "SNS"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Cloud Messaging",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "soap",
+    "canonical_name": "SOAP",
+    "aliases": [],
+    "abbreviations": [
+      "SOAP"
+    ],
+    "category": "APIs & Protocols",
+    "subcategory": "API Protocols",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "socket_io",
+    "canonical_name": "Socket.IO",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "APIs & Protocols",
+    "subcategory": "Real-Time Communication",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "software_development",
+    "canonical_name": "Software Development",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Engineering",
+    "technology_family": "Software Engineering"
+  },
+  {
+    "id": "software_engineering",
+    "canonical_name": "Software Engineering",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Engineering",
+    "technology_family": "Software Engineering"
+  },
+  {
+    "id": "solidity",
+    "canonical_name": "Solidity",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Smart Contracts",
+    "technology_family": "Web3 & Blockchain"
+  },
+  {
+    "id": "spark",
+    "canonical_name": "Apache Spark",
+    "aliases": [
+      "Spark",
+      "PySpark"
+    ],
+    "abbreviations": [],
+    "category": "Data Engineering",
+    "subcategory": "Big Data Processing",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "splunk",
+    "canonical_name": "Splunk",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "SIEM & Log Analytics",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "spring",
+    "canonical_name": "Spring",
+    "aliases": [
+      "Spring Boot",
+      "Spring Framework"
+    ],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "JVM Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "sqlite",
+    "canonical_name": "SQLite",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Databases",
+    "subcategory": "Relational Databases",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "sqs",
+    "canonical_name": "Amazon SQS",
+    "aliases": [
+      "SQS"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Cloud Messaging",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "ssh",
+    "canonical_name": "SSH",
+    "aliases": [
+      "Secure Shell"
+    ],
+    "abbreviations": [
+      "SSH"
+    ],
+    "category": "Networking",
+    "subcategory": "Remote Access Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "ssl_tls",
+    "canonical_name": "SSL/TLS",
+    "aliases": [
+      "SSL",
+      "TLS"
+    ],
+    "abbreviations": [],
+    "category": "Security Engineering",
+    "subcategory": "Transport Security",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "sso",
+    "canonical_name": "SSO",
+    "aliases": [
+      "Single Sign-On"
+    ],
+    "abbreviations": [
+      "SSO"
+    ],
+    "category": "Security & Identity",
+    "subcategory": "Single Sign-On",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "step_functions",
+    "canonical_name": "AWS Step Functions",
+    "aliases": [
+      "Step Functions"
+    ],
+    "abbreviations": [],
+    "category": "Cloud Services",
+    "subcategory": "Workflow Orchestration",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "stp",
+    "canonical_name": "STP",
+    "aliases": [
+      "Spanning Tree Protocol"
+    ],
+    "abbreviations": [
+      "STP"
+    ],
+    "category": "Networking",
+    "subcategory": "Switching Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "strapi",
+    "canonical_name": "Strapi",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "Headless CMS",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "stripe",
+    "canonical_name": "Stripe",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Payments & Integrations",
+    "subcategory": "Payment Gateways",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "swagger",
+    "canonical_name": "Swagger",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "APIs & Protocols",
+    "subcategory": "API Documentation",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "swift",
+    "canonical_name": "Swift",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Programming Languages",
+    "subcategory": "Mobile Scripting",
+    "technology_family": "Mobile Development"
+  },
+  {
+    "id": "symfony",
+    "canonical_name": "Symfony",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "syslog",
+    "canonical_name": "Syslog",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "Logging Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "system_administration",
+    "canonical_name": "System Administration",
+    "aliases": [
+      "SysAdmin"
+    ],
+    "abbreviations": [],
+    "category": "Operating Systems",
+    "subcategory": "SysAdmin",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "tableau",
+    "canonical_name": "Tableau",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Data Science",
+    "subcategory": "BI & Visualization",
+    "technology_family": "Data Engineering"
+  },
+  {
+    "id": "tacacs",
+    "canonical_name": "TACACS+",
+    "aliases": [
+      "TACACS"
+    ],
+    "abbreviations": [],
+    "category": "Security & Identity",
+    "subcategory": "Network Authentication",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "tailwind",
+    "canonical_name": "Tailwind CSS",
+    "aliases": [
+      "TailwindCSS",
+      "Tailwind"
+    ],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "CSS Frameworks",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "tcp_ip",
+    "canonical_name": "TCP/IP",
+    "aliases": [],
+    "abbreviations": [
+      "TCP/IP"
+    ],
+    "category": "Networking",
+    "subcategory": "Core Networking",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "tcpdump",
+    "canonical_name": "tcpdump",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "Traffic Analysis",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "tdd",
+    "canonical_name": "TDD",
+    "aliases": [
+      "Test-Driven Development"
+    ],
+    "abbreviations": [
+      "TDD"
+    ],
+    "category": "Testing & QA",
+    "subcategory": "Testing Methodologies",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "tensorflow",
+    "canonical_name": "TensorFlow",
+    "aliases": [],
+    "abbreviations": [
+      "TF"
+    ],
+    "category": "Machine Learning",
+    "subcategory": "Deep Learning",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "terraform",
+    "canonical_name": "Terraform",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "DevOps Tools",
+    "subcategory": "Infrastructure as Code",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "testing",
+    "canonical_name": "Testing",
+    "aliases": [
+      "Software Testing"
+    ],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "Software Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "textract",
+    "canonical_name": "Amazon Textract",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "OCR & Document AI",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "tomcat",
+    "canonical_name": "Apache Tomcat",
+    "aliases": [
+      "Tomcat"
+    ],
+    "abbreviations": [],
+    "category": "Web Servers",
+    "subcategory": "Application Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "transcribe",
+    "canonical_name": "Amazon Transcribe",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Speech Recognition",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "translate",
+    "canonical_name": "Amazon Translate",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Machine Learning",
+    "subcategory": "Machine Translation",
+    "technology_family": "Artificial Intelligence"
+  },
+  {
+    "id": "trello",
+    "canonical_name": "Trello",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Project Management",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "twilio",
+    "canonical_name": "Twilio",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Payments & Integrations",
+    "subcategory": "Communications APIs",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "udp",
+    "canonical_name": "UDP",
+    "aliases": [],
+    "abbreviations": [
+      "UDP"
+    ],
+    "category": "Networking",
+    "subcategory": "Transport Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "ui_ux",
+    "canonical_name": "UI/UX",
+    "aliases": [
+      "UX/UI",
+      "User Experience",
+      "User Interface"
+    ],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "Product Design",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "unicorn",
+    "canonical_name": "Unicorn",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "unit_testing",
+    "canonical_name": "Unit Testing",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "Software Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "unittest",
+    "canonical_name": "unittest",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Testing & QA",
+    "subcategory": "Python Testing",
+    "technology_family": "Quality Assurance"
+  },
+  {
+    "id": "unity",
+    "canonical_name": "Unity",
+    "aliases": [
+      "Unity3D"
+    ],
+    "abbreviations": [],
+    "category": "Game Engines",
+    "subcategory": "3D Game Engines",
+    "technology_family": "Game Development"
+  },
+  {
+    "id": "unreal_engine",
+    "canonical_name": "Unreal Engine",
+    "aliases": [
+      "UE4",
+      "UE5"
+    ],
+    "abbreviations": [],
+    "category": "Game Engines",
+    "subcategory": "3D Game Engines",
+    "technology_family": "Game Development"
+  },
+  {
+    "id": "uwsgi",
+    "canonical_name": "uWSGI",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "WSGI Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "valgrind",
+    "canonical_name": "Valgrind",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Debugging & Profiling",
+    "subcategory": "Memory Profiling",
+    "technology_family": "Systems Engineering"
+  },
+  {
+    "id": "vercel",
+    "canonical_name": "Vercel",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "Frontend Hosting",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "victorops",
+    "canonical_name": "VictorOps",
+    "aliases": [
+      "Splunk On-Call"
+    ],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Incident Management",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "vlan",
+    "canonical_name": "VLAN",
+    "aliases": [],
+    "abbreviations": [
+      "VLAN"
+    ],
+    "category": "Networking",
+    "subcategory": "Switching Protocols",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "vpn",
+    "canonical_name": "VPN",
+    "aliases": [
+      "Virtual Private Network"
+    ],
+    "abbreviations": [
+      "VPN"
+    ],
+    "category": "Networking",
+    "subcategory": "Secure Tunneling",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "vue",
+    "canonical_name": "Vue.js",
+    "aliases": [
+      "Vue",
+      "VueJS"
+    ],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "SPA Frameworks",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "vuex",
+    "canonical_name": "Vuex",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Frontend Frameworks",
+    "subcategory": "State Management",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "vulnerability_assessment",
+    "canonical_name": "Vulnerability Assessment",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Security Testing",
+    "subcategory": "Risk Assessment",
+    "technology_family": "Cybersecurity"
+  },
+  {
+    "id": "vultr",
+    "canonical_name": "Vultr",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Cloud Platforms",
+    "subcategory": "Cloud Hosting",
+    "technology_family": "Cloud & Infrastructure"
+  },
+  {
+    "id": "vxlan",
+    "canonical_name": "VXLAN",
+    "aliases": [],
+    "abbreviations": [
+      "VXLAN"
+    ],
+    "category": "Networking",
+    "subcategory": "Overlay Networking",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "web_development",
+    "canonical_name": "Web Development",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Broad Category",
+    "subcategory": "Engineering",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "web3",
+    "canonical_name": "Web3",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Web3 & Blockchain",
+    "subcategory": "Decentralized Web",
+    "technology_family": "Web3 & Blockchain"
+  },
+  {
+    "id": "webex",
+    "canonical_name": "Webex",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Video Conferencing",
+    "technology_family": "Business & Operations"
+  },
+  {
+    "id": "weblogic",
+    "canonical_name": "WebLogic",
+    "aliases": [
+      "Oracle WebLogic"
+    ],
+    "abbreviations": [],
+    "category": "Web Servers",
+    "subcategory": "Application Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "webpack",
+    "canonical_name": "Webpack",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Module Bundlers",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "webrtc",
+    "canonical_name": "WebRTC",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "APIs & Protocols",
+    "subcategory": "Real-Time Communication",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "websockets",
+    "canonical_name": "WebSockets",
+    "aliases": [
+      "WebSocket"
+    ],
+    "abbreviations": [],
+    "category": "APIs & Protocols",
+    "subcategory": "Real-Time Communication",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "websphere",
+    "canonical_name": "WebSphere",
+    "aliases": [
+      "IBM WebSphere"
+    ],
+    "abbreviations": [],
+    "category": "Web Servers",
+    "subcategory": "Application Servers",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "wireshark",
+    "canonical_name": "Wireshark",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Networking",
+    "subcategory": "Traffic Analysis",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "woocommerce",
+    "canonical_name": "WooCommerce",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "E-Commerce Platforms",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "wordpress",
+    "canonical_name": "WordPress",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "CMS & E-Commerce",
+    "subcategory": "CMS Platforms",
+    "technology_family": "Web Platforms"
+  },
+  {
+    "id": "xamarin",
+    "canonical_name": "Xamarin",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Mobile Frameworks",
+    "subcategory": "Cross-Platform Mobile",
+    "technology_family": "Mobile Development"
+  },
+  {
+    "id": "yang",
+    "canonical_name": "YANG",
+    "aliases": [],
+    "abbreviations": [
+      "YANG"
+    ],
+    "category": "Networking",
+    "subcategory": "Network Data Modeling",
+    "technology_family": "Networking"
+  },
+  {
+    "id": "yarn",
+    "canonical_name": "Yarn",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Build Tools",
+    "subcategory": "Package Managers",
+    "technology_family": "Frontend Development"
+  },
+  {
+    "id": "yii",
+    "canonical_name": "Yii",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "zabbix",
+    "canonical_name": "Zabbix",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Observability",
+    "subcategory": "Infrastructure Monitoring",
+    "technology_family": "DevOps"
+  },
+  {
+    "id": "zend_framework",
+    "canonical_name": "Zend Framework",
+    "aliases": [
+      "Laminas"
+    ],
+    "abbreviations": [],
+    "category": "Backend Frameworks",
+    "subcategory": "Web Frameworks",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "zeplin",
+    "canonical_name": "Zeplin",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Design & UX",
+    "subcategory": "Design Handoff",
+    "technology_family": "Design & Product"
+  },
+  {
+    "id": "zeromq",
+    "canonical_name": "ZeroMQ",
+    "aliases": [
+      "0MQ"
+    ],
+    "abbreviations": [],
+    "category": "Messaging & Streaming",
+    "subcategory": "Message Queues",
+    "technology_family": "Backend Development"
+  },
+  {
+    "id": "zoom",
+    "canonical_name": "Zoom",
+    "aliases": [],
+    "abbreviations": [],
+    "category": "Methodologies & Collaboration",
+    "subcategory": "Video Conferencing",
+    "technology_family": "Business & Operations"
   }
 ]

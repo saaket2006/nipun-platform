@@ -27,12 +27,14 @@ def generate_heuristics_recommendations(scoring_event: Any) -> List[Recommendati
     
     # Check match results inside event
     matching = getattr(scoring_event, "matching", None)
+    total_required = len(matching.match_results) if (matching and hasattr(matching, "match_results")) else 0
     if matching and hasattr(matching, "match_results"):
         for res in matching.match_results:
             if res.match_type == "UNKNOWN":
+                importance = res.weight if res.weight > 0.0 else (1.0 / total_required if total_required > 0 else 0.0)
                 missing_skills_info.append((
                     res.required_skill.canonical_name,
-                    res.weight
+                    importance
                 ))
                 
     # Sort missing skills by weight descending
@@ -51,7 +53,7 @@ def generate_heuristics_recommendations(scoring_event: Any) -> List[Recommendati
         else:
             priority = "LOW"
             
-        gain = estimate_missing_skill_gain(weight, weights)
+        gain = estimate_missing_skill_gain(weight, weights, total_required_skills=total_required)
         
         recommendations.append(Recommendation(
             id=f"skill_missing_{name.lower().replace(' ', '_')}",

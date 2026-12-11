@@ -27,8 +27,7 @@ def build_score_components(
     # 1. Technical Skills Component
     skills_raw = scoring_event.skill_score
     skills_weight = weights.get("skills", 0.50)
-    # Per-skill evidence items are suppressed at the source in favor of the consolidated
-    # Technical Skills Overview (Matched Skills & Missing Skills)
+    skills_evidence = generate_skills_evidence(match_results)
     components.append(ScoreComponent(
         name="Technical Skills",
         raw_score=skills_raw,
@@ -37,12 +36,13 @@ def build_score_components(
         max_score=100.0,
         status=_resolve_status(skills_raw, 80.0, 40.0),
         details="Evaluates matches of candidate technical skills against the job description.",
-        evidence=[]
+        evidence=skills_evidence
     ))
     
     # 2. Work Experience Component
     exp_raw = scoring_event.experience_score
     exp_weight = weights.get("experience", 0.25)
+    max_exp_years = getattr(profile, "max_experience_years", default_scoring_policy.max_experience_years) if profile else default_scoring_policy.max_experience_years
     exp_evidence = generate_experience_evidence(
         years=scoring_event.candidate_experience,
         internships=scoring_event.candidate_internships
@@ -54,7 +54,7 @@ def build_score_components(
         weighted_score=exp_raw * exp_weight,
         max_score=100.0,
         status=_resolve_status(exp_raw, 80.0, 30.0),
-        details="Calculates score based on professional tenure and relevant internships.",
+        details=f"Calculates score based on professional tenure and relevant internships (target: {max_exp_years:g} years).",
         evidence=exp_evidence
     ))
     
