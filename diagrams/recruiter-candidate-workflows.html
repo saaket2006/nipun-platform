@@ -294,7 +294,7 @@
           <rect x="392" y="94" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
           <text x="412" y="103" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">INGEST</text>
           <text x="460" y="120" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Batch Ingestion</text>
-          <text x="460" y="136" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">bulk pdfs · zip folder</text>
+          <text x="460" y="136" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">bulk pdfs · docx files</text>
         </g>
 
         <!-- Node R3: Shortlist & Leaderboard -->
@@ -324,7 +324,7 @@
           <rect x="568" y="242" width="46" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.4)" stroke-width="0.8"/>
           <text x="591" y="251" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SCORING</text>
           <text x="644" y="268" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Hybrid Scorer &amp; XAI</text>
-          <text x="644" y="284" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">gemini 3.5 / 2.5 flash</text>
+          <text x="644" y="284" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">gemini 2.5 flash</text>
         </g>
 
         <!-- Node C1: Target Resume Upload -->
@@ -393,7 +393,7 @@
           <h3>Batch Screening Velocity</h3>
         </div>
         <ul>
-          <li><strong>Bulk Processing:</strong> Ingests compressed archives or dozens of candidate PDFs in a single operational run.</li>
+          <li><strong>Bulk Processing:</strong> Ingests multiple candidate PDF and DOCX resumes in a single operational run.</li>
           <li><strong>Configurable Weighting:</strong> Recruiters customize weight matrices per opening (e.g. prioritizing tenure over degrees).</li>
           <li><strong>Instant Leaderboards:</strong> Automatic ranking sorts top matches with highlighted strengths and missing criteria.</li>
         </ul>
@@ -418,7 +418,8 @@
           <h3>Actionable ATS Remediation</h3>
         </div>
         <ul>
-          <li><strong>Transparency Loop:</strong> Candidates test their resume against target positions before formal job application.</li>
+          <li><strong>Transparency Loop:</strong> Candidates test their resume against target positions (<code>/api/candidate/process</code>) before formal job application.</li>
+          <li><strong>Version Comparison:</strong> Side-by-side resume diffing via <code>/api/candidate/resumes/compare</code> tracks score gains and skill deltas.</li>
           <li><strong>Actionable Feedback:</strong> Specific suggestions offer estimated point gains for adopting industry-standard keywords.</li>
         </ul>
       </div>

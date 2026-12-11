@@ -1,9 +1,5 @@
 {
   "name": "nipun-platform",
-  "dependencies": {
-    "cors": "^2.8.6",
-    "firebase": "^12.11.0"
-  },
   "scripts": {
     "build:css": "tailwindcss -i ./frontend/assets/css/tailwind-input.css -o ./frontend/assets/css/tailwind.min.css --minify"
   },

@@ -257,7 +257,7 @@
         <!-- Message 1: Client -> FastAPI (Sync call) -->
         <line x1="120" y1="136" x2="288" y2="136" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
         <rect x="148" y="118" width="112" height="14" rx="2" fill="#f5f5f5"/>
-        <text x="204" y="128" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.05em">POST /EVALUATE-RESUME</text>
+        <text x="204" y="128" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.05em">POST /api/candidate/process</text>
 
         <!-- Message 2: FastAPI -> NLP (Sync call) -->
         <line x1="296" y1="168" x2="464" y2="168" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
@@ -395,7 +395,7 @@
           <h3>Graceful Degradation</h3>
         </div>
         <ul>
-          <li><strong>Tiered Cascading:</strong> Calls Google Gemini 3.5 Flash Lite as primary, cascading to 2.5 Flash Lite upon rate limits or latency thresholds.</li>
+          <li><strong>Tiered Cascading:</strong> Calls Google Gemini 2.5 Flash Lite as primary, cascading to <code>gemini-flash-latest</code> and <code>gemini-2.5-flash</code> upon rate limits or latency thresholds.</li>
           <li><strong>Zero User Blockers:</strong> If cloud LLM quota is exhausted, the pipeline seamlessly triggers the deterministic rule-based generator.</li>
         </ul>
       </div>

@@ -1,28 +1,12 @@
-import { ROUTES, ROLES } from './constants.js';
-import * as state from './state.js';
-import { updateSidebarActiveLink } from './components/sidebar.js';
-import { 
-    initializeRecruiterDashboard, 
-    initializeRecruiterScreen, 
-    initializeRecruiterProfile,
-    initializeRecruiterHistoryDetail
-} from './pages/recruiter.js';
-import {
-    initializeCandidateDashboard,
-    initializeCandidateScreen,
-    initializeCandidateProfile
-} from './pages/candidate.js';
-import {
-    showForgotPasswordView,
-    showResetPasswordView,
-    resetAuthModalToTabs
-} from './pages/login.js';
-import { openAuthModal, closeAuthModal } from './components/modal.js?v=35';
+import { ROUTES } from './constants.js?v=35';
+import * as state from './state.js?v=35';
+import { updateSidebarActiveLink } from './components/sidebar.js?v=35';
+import { openAuthModal } from './components/modal.js?v=35';
 
 /**
  * Handles recruiter workspace routing sub-views.
  */
-export function handleRecruiterRouting(hash, params = null) {
+export async function handleRecruiterRouting(hash, params = null) {
     const recViewDashboard = document.getElementById('rec-view-dashboard');
     const recViewScreen = document.getElementById('rec-view-screen');
     const recViewProfile = document.getElementById('rec-view-profile');
@@ -32,6 +16,13 @@ export function handleRecruiterRouting(hash, params = null) {
     if (!recViewDashboard || !recViewScreen || !recViewProfile || !recPageTitle) {
         return;
     }
+
+    const {
+        initializeRecruiterDashboard,
+        initializeRecruiterScreen,
+        initializeRecruiterProfile,
+        initializeRecruiterHistoryDetail,
+    } = await import('./pages/recruiter.js?v=35');
 
     recViewDashboard.classList.add('hidden');
     recViewScreen.classList.add('hidden');
@@ -74,7 +65,7 @@ export function handleRecruiterRouting(hash, params = null) {
 /**
  * Handles candidate workspace routing sub-views.
  */
-export function handleCandidateRouting(hash, params = null) {
+export async function handleCandidateRouting(hash, params = null) {
     const candViewDashboard = document.getElementById('cand-view-dashboard');
     const candViewScreen = document.getElementById('cand-view-screen');
     const candViewProfile = document.getElementById('cand-view-profile');
@@ -84,6 +75,12 @@ export function handleCandidateRouting(hash, params = null) {
     if (!candViewDashboard || !candViewScreen || !candViewProfile || !candPageTitle) {
         return;
     }
+
+    const {
+        initializeCandidateDashboard,
+        initializeCandidateScreen,
+        initializeCandidateProfile,
+    } = await import('./pages/candidate.js?v=35');
 
     candViewDashboard.classList.add('hidden');
     candViewScreen.classList.add('hidden');
@@ -173,7 +170,7 @@ let routerInitialized = false;
  * Central routing router entry point. Enforces role-based route access limits.
  * @param {boolean} force - Whether to bypass duplicate route checking and force handler execution.
  */
-export function handleRouting(force = false) {
+export async function handleRouting(force = false) {
     const user = state.getUser();
     const { route, params } = parseHash(window.location.hash);
     const pathname = window.location.pathname.toLowerCase();
@@ -190,6 +187,7 @@ export function handleRouting(force = false) {
     const oobCode = params.get('oobCode') || params.get('code') || params.get('token') || '';
 
     if (mode === 'resetPassword' || route === ROUTES.RESET_PASSWORD || oobCode) {
+        const { showResetPasswordView } = await import('./pages/login.js?v=35');
         openAuthModal('reset-password', oobCode);
         showResetPasswordView(oobCode);
         return;
@@ -197,6 +195,7 @@ export function handleRouting(force = false) {
 
     // 2. Forgot Password: #/forgot-password
     if (route === ROUTES.FORGOT_PASSWORD) {
+        const { showForgotPasswordView } = await import('./pages/login.js?v=35');
         openAuthModal('forgot-password');
         showForgotPasswordView();
         return;
@@ -219,14 +218,14 @@ export function handleRouting(force = false) {
             window.location.hash = ROUTES.DASHBOARD;
             return;
         }
-        handleRecruiterRouting(currentHash, params);
+        await handleRecruiterRouting(currentHash, params);
     } else if (pathname.includes('candidate')) {
         const currentHash = route || ROUTES.CANDIDATE_DASHBOARD;
         if (currentHash.startsWith("#/recruiter")) {
             window.location.hash = ROUTES.CANDIDATE_DASHBOARD;
             return;
         }
-        handleCandidateRouting(currentHash, params);
+        await handleCandidateRouting(currentHash, params);
     }
 }
 

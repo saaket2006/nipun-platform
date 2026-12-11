@@ -1,3 +1,4 @@
+import os
 import pytest
 from unittest.mock import MagicMock
 from sqlalchemy.orm import Session
@@ -629,6 +630,10 @@ def test_list_job_descriptions_includes_name_and_title():
     assert results[0]["title"] == "Frontend Developer"
     assert results[0]["name"] == "Frontend Developer"
 
+@pytest.mark.skipif(
+    os.getenv("RUN_LIVE_DB_TESTS") != "1",
+    reason="Live DB schema verification requires RUN_LIVE_DB_TESTS=1",
+)
 def test_live_schema_verification_job_descriptions():
     """Inspects live database schema to verify the table and name/title column constraints."""
     from backend.database.database import engine
