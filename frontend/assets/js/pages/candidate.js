@@ -173,6 +173,8 @@ export function initCandidatePage() {
         });
     }
 
+    initCompareModalEvents();
+
     initialized = true;
 }
 
@@ -506,6 +508,7 @@ export async function initializeCandidateDashboard() {
         }
 
         renderTimelineList(historyList);
+        syncCompareControls(historyList);
 
     } catch (err) {
         if (reqId !== currentDashboardReqId) return;
@@ -1577,4 +1580,294 @@ function renderCandidateAnalysisResults(cand) {
 
     resultsContainer.classList.remove('hidden');
     resultsContainer.scrollIntoView({ behavior: 'smooth' });
+}
+
+function initCompareModalEvents() {
+    const v1Select = document.getElementById('cand-compare-v1');
+    const v2Select = document.getElementById('cand-compare-v2');
+    const compareBtn = document.getElementById('cand-compare-btn');
+    const compareModal = document.getElementById('cand-compare-modal');
+    const closeCompareBtn = document.getElementById('close-cand-compare-btn');
+
+    const updateButtonState = () => {
+        if (!compareBtn || !v1Select || !v2Select) return;
+        const hasTwoOptions = v1Select.options.length >= 2 && v2Select.options.length >= 2;
+        compareBtn.disabled = !hasTwoOptions || !v1Select.value || !v2Select.value || v1Select.value === v2Select.value;
+    };
+
+    if (v1Select) v1Select.addEventListener('change', updateButtonState);
+    if (v2Select) v2Select.addEventListener('change', updateButtonState);
+
+    if (compareBtn) {
+        compareBtn.addEventListener('click', () => {
+            if (!v1Select || !v2Select || v1Select.value === v2Select.value) return;
+            openCandidateCompareModal(v1Select.value, v2Select.value);
+        });
+    }
+
+    if (compareModal) {
+        let isMouseDownOnBackdrop = false;
+        const card = compareModal.querySelector('.quick-view-card');
+        if (card) {
+            card.addEventListener('mousedown', (e) => {
+                e.stopPropagation();
+                isMouseDownOnBackdrop = false;
+            });
+            card.addEventListener('click', (e) => e.stopPropagation());
+        }
+
+        compareModal.addEventListener('mousedown', (e) => {
+            isMouseDownOnBackdrop = (e.target === compareModal);
+        });
+
+        compareModal.addEventListener('mouseup', (e) => {
+            if (isMouseDownOnBackdrop && e.target === compareModal) {
+                closeCandidateCompareModal();
+            }
+            isMouseDownOnBackdrop = false;
+        });
+
+        if (closeCompareBtn) {
+            closeCompareBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeCandidateCompareModal();
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !compareModal.classList.contains('hidden')) {
+                closeCandidateCompareModal();
+            }
+        });
+    }
+}
+
+export function syncCompareControls(historyList) {
+    const controls = document.getElementById('cand-compare-controls');
+    const v1Select = document.getElementById('cand-compare-v1');
+    const v2Select = document.getElementById('cand-compare-v2');
+    const compareBtn = document.getElementById('cand-compare-btn');
+
+    if (!controls || !v1Select || !v2Select || !compareBtn) return;
+
+    const list = Array.isArray(historyList) ? historyList : [];
+    if (list.length < 2) {
+        controls.classList.add('hidden');
+        v1Select.innerHTML = '';
+        v2Select.innerHTML = '';
+        compareBtn.disabled = true;
+        return;
+    }
+
+    const prevV1 = v1Select.value;
+    const prevV2 = v2Select.value;
+
+    v1Select.innerHTML = '';
+    v2Select.innerHTML = '';
+
+    list.forEach((item) => {
+        const scoreText = item.ats_score !== null && item.ats_score !== undefined ? `${Math.round(Number(item.ats_score))}%` : '—';
+        const optionText = `V${item.version} · ${item.label} (${scoreText})`;
+        const opt1 = new Option(optionText, String(item.id));
+        const opt2 = new Option(optionText, String(item.id));
+        v1Select.appendChild(opt1);
+        v2Select.appendChild(opt2);
+    });
+
+    const validIds = new Set(list.map(i => String(i.id)));
+    if (prevV1 && prevV2 && validIds.has(prevV1) && validIds.has(prevV2) && prevV1 !== prevV2) {
+        v1Select.value = prevV1;
+        v2Select.value = prevV2;
+    } else {
+        // Default: compare previous version (baseline) -> newest version (target)
+        v1Select.value = String(list[1].id);
+        v2Select.value = String(list[0].id);
+    }
+
+    controls.classList.remove('hidden');
+    compareBtn.disabled = v1Select.value === v2Select.value;
+}
+
+export function closeCandidateCompareModal() {
+    const modal = document.getElementById('cand-compare-modal');
+    if (modal) {
+        modal.classList.add('hidden');
+    }
+    const triggerBtn = document.getElementById('cand-compare-btn');
+    if (triggerBtn && !triggerBtn.disabled) {
+        triggerBtn.focus();
+    }
+}
+window.closeCandidateCompareModal = closeCandidateCompareModal;
+
+function formatScoreDelta(delta) {
+    const num = Number(delta || 0);
+    const fixed = Math.abs(num).toFixed(1);
+    if (num > 0) return { text: `+${fixed} pts`, cls: 'is-positive' };
+    if (num < 0) return { text: `-${fixed} pts`, cls: 'is-negative' };
+    return { text: '0.0 pts', cls: 'is-neutral' };
+}
+
+function renderSkillDiffTags(skills, tagClass, emptyMessage) {
+    if (!Array.isArray(skills) || skills.length === 0) {
+        return `<span class="compare-empty-note">${escapeHTML(emptyMessage)}</span>`;
+    }
+    return skills
+        .map((skill) => `<span class="skill-tag ${tagClass}">${escapeHTML(skill)}</span>`)
+        .join('');
+}
+
+export async function openCandidateCompareModal(v1, v2) {
+    const modal = document.getElementById('cand-compare-modal');
+    const body = document.getElementById('cand-compare-body');
+    const closeBtn = document.getElementById('close-cand-compare-btn');
+    if (!modal || !body) return;
+
+    body.innerHTML = `
+        <div class="compare-loading-state">
+            <div class="loader"></div>
+            <span>Comparing resume versions...</span>
+        </div>
+    `;
+    modal.classList.remove('hidden');
+    if (closeBtn) closeBtn.focus();
+
+    try {
+        const data = await api.compareCandidateResumes(v1, v2);
+        body.innerHTML = renderComparisonContent(data);
+    } catch (err) {
+        body.innerHTML = `
+            <div class="compare-error-state">
+                <p class="compare-error-title">Could not compare selected versions</p>
+                <p class="compare-error-msg">${escapeHTML(err.message || 'An unexpected error occurred.')}</p>
+            </div>
+        `;
+    }
+}
+
+export function renderComparisonContent(data) {
+    const baseline = data.baseline || {};
+    const target = data.target || {};
+    const deltaInfo = formatScoreDelta(data.score_delta);
+    const components = Array.isArray(data.component_deltas) ? data.component_deltas : [];
+
+    const jdWarningHTML = data.same_jd === false ? `
+        <div class="compare-jd-warning" role="alert">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <div>
+                <strong>Different job descriptions</strong>
+                <p>These two versions were evaluated against different target job descriptions, so score and skill differences reflect both resume and role changes.</p>
+            </div>
+        </div>
+    ` : '';
+
+    const componentRowsHTML = components.length > 0 ? components.map((comp) => {
+        const baseVal = comp.baseline_raw_score !== null && comp.baseline_raw_score !== undefined
+            ? `${Number(comp.baseline_raw_score).toFixed(1)}%`
+            : '—';
+        const targVal = comp.target_raw_score !== null && comp.target_raw_score !== undefined
+            ? `${Number(comp.target_raw_score).toFixed(1)}%`
+            : '—';
+        const compDelta = comp.raw_delta !== null && comp.raw_delta !== undefined
+            ? formatScoreDelta(comp.raw_delta)
+            : { text: '—', cls: 'is-neutral' };
+        const weightPct = comp.weight ? `${Math.round(Number(comp.weight) * 100)}%` : '0%';
+
+        return `
+            <tr>
+                <td>
+                    <span class="compare-comp-name">${escapeHTML(comp.name)}</span>
+                    <span class="compare-comp-weight">${weightPct} weight</span>
+                </td>
+                <td class="compare-num">${baseVal}</td>
+                <td class="compare-num">${targVal}</td>
+                <td class="compare-num"><span class="compare-inline-delta ${compDelta.cls}">${compDelta.text}</span></td>
+            </tr>
+        `;
+    }).join('') : `
+        <tr>
+            <td colspan="4" class="compare-empty-cell">No component score breakdown available for these versions.</td>
+        </tr>
+    `;
+
+    return `
+        <div class="compare-summary-grid">
+            <div class="compare-version-card">
+                <span class="compare-version-role">Baseline</span>
+                <h3 class="compare-version-title">
+                    <span class="timeline-version-tag">V${escapeHTML(baseline.version)}</span>
+                    <span>${escapeHTML(baseline.label || 'Baseline')}</span>
+                </h3>
+                <div class="compare-version-score">${Number(baseline.ats_score || 0).toFixed(1)}%</div>
+                <p class="compare-version-jd" title="${escapeHTML(baseline.jd_title || '')}">${escapeHTML(baseline.jd_title || 'General Evaluation')}</p>
+            </div>
+
+            <div class="compare-delta-center">
+                <span class="compare-delta-label">Overall Delta</span>
+                <span class="compare-delta-badge ${deltaInfo.cls}">${deltaInfo.text}</span>
+                <span class="compare-delta-arrow" aria-hidden="true">→</span>
+            </div>
+
+            <div class="compare-version-card is-target">
+                <span class="compare-version-role">Target</span>
+                <h3 class="compare-version-title">
+                    <span class="timeline-version-tag">V${escapeHTML(target.version)}</span>
+                    <span>${escapeHTML(target.label || 'Target')}</span>
+                </h3>
+                <div class="compare-version-score">${Number(target.ats_score || 0).toFixed(1)}%</div>
+                <p class="compare-version-jd" title="${escapeHTML(target.jd_title || '')}">${escapeHTML(target.jd_title || 'General Evaluation')}</p>
+            </div>
+        </div>
+
+        ${jdWarningHTML}
+
+        <div class="qv-section">
+            <h4>Component Score Breakdown</h4>
+            <div class="compare-table-wrap">
+                <table class="compare-components-table">
+                    <thead>
+                        <tr>
+                            <th>Component</th>
+                            <th class="compare-num">V${escapeHTML(baseline.version)}</th>
+                            <th class="compare-num">V${escapeHTML(target.version)}</th>
+                            <th class="compare-num">Delta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${componentRowsHTML}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="qv-section">
+            <h4>Skill Changes</h4>
+            <div class="compare-skills-grid">
+                <div class="compare-skill-panel">
+                    <h5>Gained Skills (${(data.gained_skills || []).length})</h5>
+                    <div class="skills-tags-container">
+                        ${renderSkillDiffTags(data.gained_skills, 'matched', 'No new matched skills')}
+                    </div>
+                </div>
+                <div class="compare-skill-panel">
+                    <h5>Lost Skills (${(data.lost_skills || []).length})</h5>
+                    <div class="skills-tags-container">
+                        ${renderSkillDiffTags(data.lost_skills, 'missing', 'No matched skills lost')}
+                    </div>
+                </div>
+                <div class="compare-skill-panel">
+                    <h5>Resolved Missing (${(data.resolved_missing_skills || []).length})</h5>
+                    <div class="skills-tags-container">
+                        ${renderSkillDiffTags(data.resolved_missing_skills, 'matched', 'No missing skills resolved')}
+                    </div>
+                </div>
+                <div class="compare-skill-panel">
+                    <h5>Remaining Missing (${(data.remaining_missing_skills || []).length})</h5>
+                    <div class="skills-tags-container">
+                        ${renderSkillDiffTags(data.remaining_missing_skills, 'missing', 'No remaining missing skills')}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
 }

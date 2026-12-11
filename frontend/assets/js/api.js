@@ -420,6 +420,19 @@ export async function getCandidateResumeDetails(resumeId) {
 }
 
 /**
+ * GET /api/candidate/resumes/compare?v1=...&v2=...
+ */
+export async function compareCandidateResumes(v1, v2) {
+    const params = new URLSearchParams({
+        v1: String(v1),
+        v2: String(v2)
+    });
+    return request(`${API_ENDPOINTS.CANDIDATE_RESUMES}/compare?${params.toString()}`, {
+        method: "GET"
+    });
+}
+
+/**
  * DELETE /api/candidate/resumes/{resume_id}
  */
 export async function deleteCandidateResume(resumeId) {

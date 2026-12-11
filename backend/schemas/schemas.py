@@ -124,6 +124,51 @@ class ResumeLabelUpdate(BaseModel):
             return v.strip()
         return v
 
+
+class ComparisonComponentScore(BaseModel):
+    name: str
+    raw_score: float = 0.0
+    weight: float = 0.0
+    weighted_score: float = 0.0
+    status: Optional[str] = None
+
+
+class ResumeComparisonSummary(BaseModel):
+    id: int
+    version: int
+    label: str
+    original_filename: Optional[str] = None
+    created_at: datetime
+    ats_score: float
+    jd_title: str
+    matched_skills: List[str] = Field(default_factory=list)
+    missing_skills: List[str] = Field(default_factory=list)
+    extracted_skills: List[str] = Field(default_factory=list)
+    xai_components: List[ComparisonComponentScore] = Field(default_factory=list)
+
+
+class ComponentScoreDelta(BaseModel):
+    name: str
+    baseline_raw_score: Optional[float] = None
+    target_raw_score: Optional[float] = None
+    raw_delta: Optional[float] = None
+    baseline_weighted_score: Optional[float] = None
+    target_weighted_score: Optional[float] = None
+    weighted_delta: Optional[float] = None
+    weight: float = 0.0
+
+
+class ResumeComparisonResponse(BaseModel):
+    baseline: ResumeComparisonSummary
+    target: ResumeComparisonSummary
+    score_delta: float
+    component_deltas: List[ComponentScoreDelta] = Field(default_factory=list)
+    gained_skills: List[str] = Field(default_factory=list)
+    lost_skills: List[str] = Field(default_factory=list)
+    resolved_missing_skills: List[str] = Field(default_factory=list)
+    remaining_missing_skills: List[str] = Field(default_factory=list)
+    same_jd: bool
+
 class OnboardingStatusResponse(BaseModel):
     profile_completed: bool
     role: Optional[UserRole] = None

@@ -1,6 +1,6 @@
 import logging
 from typing import Optional
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, Request
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, Request, Query
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session, joinedload, defer
 from sqlalchemy import func
@@ -27,7 +27,15 @@ from backend.services.document_service import (
 )
 from backend.services.screening_service import screen_resumes
 from backend.services.metadata_builder import build_analysis_metadata
-from backend.schemas.schemas import CandidateProfileUpdate, UserProfileResponse, ResumeLabelUpdate
+from backend.schemas.schemas import (
+    CandidateProfileUpdate,
+    UserProfileResponse,
+    ResumeLabelUpdate,
+    ComparisonComponentScore,
+    ResumeComparisonSummary,
+    ComponentScoreDelta,
+    ResumeComparisonResponse,
+)
 import time
 
 logger = logging.getLogger("resume_screener")
@@ -273,6 +281,189 @@ def get_candidate_resumes(
         })
 
     return response_data
+
+
+def _extract_xai_components(meta: dict) -> list[ComparisonComponentScore]:
+    """Extract structured component scores from XAI metadata with legacy category fallback."""
+    xai_block = meta.get("xai") or {}
+    raw_components = xai_block.get("components") or []
+    if raw_components:
+        result = []
+        for comp in raw_components:
+            if not isinstance(comp, dict) or not comp.get("name"):
+                continue
+            result.append(
+                ComparisonComponentScore(
+                    name=str(comp["name"]),
+                    raw_score=round(float(comp.get("raw_score") or 0.0), 2),
+                    weight=float(comp.get("weight") or 0.0),
+                    weighted_score=round(float(comp.get("weighted_score") or 0.0), 2),
+                    status=comp.get("status"),
+                )
+            )
+        if result:
+            return result
+
+    score_categories = meta.get("score", {}).get("categories", {})
+    legacy_specs = [
+        ("Technical Skills", "skill_score", 0.50),
+        ("Work Experience", "experience_score", 0.25),
+        ("Education", "education_score", 0.15),
+        ("Projects", "projects_score", 0.10),
+    ]
+    components = []
+    for label, key, weight in legacy_specs:
+        raw_val = score_categories.get(key) if key in score_categories else meta.get(key, 0.0)
+        raw_num = round(float(raw_val or 0.0), 2)
+        components.append(
+            ComparisonComponentScore(
+                name=label,
+                raw_score=raw_num,
+                weight=weight,
+                weighted_score=round(raw_num * weight, 2),
+                status=None,
+            )
+        )
+    return components
+
+
+def _build_comparison_summary(resume: Resume) -> tuple[ResumeComparisonSummary, str, Optional[str], Optional[int]]:
+    """Build ResumeComparisonSummary and JD identity metadata for a candidate resume."""
+    scan = resume.scan_results[0] if resume.scan_results else None
+    ats_score = round(float(scan.ats_score), 2) if scan and scan.ats_score is not None else 0.0
+    meta = (scan.analysis_metadata or {}) if scan else {}
+    skills_info = meta.get("skills", {})
+
+    extracted_skills = list(skills_info.get("extracted") or meta.get("extracted_skills") or [])
+    matched_skills = list(skills_info.get("matched") or meta.get("matched_skills") or [])
+    missing_skills = list(skills_info.get("missing") or meta.get("missing_skills") or [])
+
+    jd_source = (scan.job_description_snapshot or scan.job_description) if scan else None
+    jd_title = (jd_source.title if jd_source and jd_source.title else "").strip() or "General Evaluation"
+    jd_desc = (jd_source.description if jd_source and jd_source.description else "").strip()
+    jd_hash = getattr(jd_source, "content_hash", None) if jd_source else None
+    jd_id = scan.job_description_id if scan else None
+
+    summary = ResumeComparisonSummary(
+        id=resume.id,
+        version=resume.version,
+        label=resume.label,
+        original_filename=resume.original_filename,
+        created_at=resume.uploaded_at,
+        ats_score=ats_score,
+        jd_title=jd_title,
+        matched_skills=matched_skills,
+        missing_skills=missing_skills,
+        extracted_skills=extracted_skills,
+        xai_components=_extract_xai_components(meta),
+    )
+    return summary, jd_desc, jd_hash, jd_id
+
+
+@router.get("/resumes/compare", response_model=ResumeComparisonResponse)
+def compare_candidate_resumes(
+    v1: Optional[int] = Query(None, description="Baseline resume ID"),
+    v2: Optional[int] = Query(None, description="Target resume ID"),
+    resume_id_1: Optional[int] = Query(None, description="Alias for baseline resume ID"),
+    resume_id_2: Optional[int] = Query(None, description="Alias for target resume ID"),
+    current_user: User = Depends(require_candidate),
+    db: Session = Depends(get_db),
+):
+    """
+    Compares two active resume versions owned by the authenticated candidate.
+    Returns score delta, component-level deltas, skill diff, and JD match context.
+    """
+    baseline_id = v1 if v1 is not None else resume_id_1
+    target_id = v2 if v2 is not None else resume_id_2
+
+    if baseline_id is None or target_id is None:
+        raise HTTPException(status_code=422, detail="Both v1 and v2 resume IDs are required")
+    if baseline_id == target_id:
+        raise HTTPException(status_code=400, detail="Cannot compare a resume version with itself")
+
+    resumes = (
+        db.query(Resume)
+        .options(
+            defer(Resume.extracted_text),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description_snapshot),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description),
+        )
+        .filter(
+            Resume.id.in_([baseline_id, target_id]),
+            Resume.candidate_id == current_user.id,
+            Resume.status == ResumeStatus.ACTIVE,
+        )
+        .all()
+    )
+
+    by_id = {r.id: r for r in resumes}
+    baseline_resume = by_id.get(baseline_id)
+    target_resume = by_id.get(target_id)
+    if not baseline_resume or not target_resume:
+        raise HTTPException(status_code=404, detail="One or both resume versions were not found")
+
+    baseline_summary, base_desc, base_hash, base_jd_id = _build_comparison_summary(baseline_resume)
+    target_summary, targ_desc, targ_hash, targ_jd_id = _build_comparison_summary(target_resume)
+
+    if base_hash and targ_hash:
+        same_jd = base_hash == targ_hash
+    elif base_desc and targ_desc:
+        same_jd = base_desc == targ_desc
+    elif base_jd_id is not None and targ_jd_id is not None:
+        same_jd = base_jd_id == targ_jd_id
+    else:
+        same_jd = False
+
+    base_matched_map = {s.strip().lower(): s for s in baseline_summary.matched_skills if s and s.strip()}
+    targ_matched_map = {s.strip().lower(): s for s in target_summary.matched_skills if s and s.strip()}
+    gained_skills = [s for k, s in targ_matched_map.items() if k not in base_matched_map]
+    lost_skills = [s for k, s in base_matched_map.items() if k not in targ_matched_map]
+
+    base_missing_map = {s.strip().lower(): s for s in baseline_summary.missing_skills if s and s.strip()}
+    targ_missing_map = {s.strip().lower(): s for s in target_summary.missing_skills if s and s.strip()}
+    resolved_missing_skills = [s for k, s in base_missing_map.items() if k not in targ_missing_map]
+    remaining_missing_skills = list(targ_missing_map.values())
+
+    base_comp_map = {c.name: c for c in baseline_summary.xai_components}
+    targ_comp_map = {c.name: c for c in target_summary.xai_components}
+    ordered_names = list(base_comp_map.keys())
+    for name in targ_comp_map.keys():
+        if name not in base_comp_map:
+            ordered_names.append(name)
+
+    component_deltas = []
+    for name in ordered_names:
+        bc = base_comp_map.get(name)
+        tc = targ_comp_map.get(name)
+        b_raw = bc.raw_score if bc else None
+        t_raw = tc.raw_score if tc else None
+        b_weighted = bc.weighted_score if bc else None
+        t_weighted = tc.weighted_score if tc else None
+        component_deltas.append(
+            ComponentScoreDelta(
+                name=name,
+                baseline_raw_score=b_raw,
+                target_raw_score=t_raw,
+                raw_delta=round(t_raw - b_raw, 2) if (t_raw is not None and b_raw is not None) else None,
+                baseline_weighted_score=b_weighted,
+                target_weighted_score=t_weighted,
+                weighted_delta=round(t_weighted - b_weighted, 2) if (t_weighted is not None and b_weighted is not None) else None,
+                weight=tc.weight if tc else (bc.weight if bc else 0.0),
+            )
+        )
+
+    return ResumeComparisonResponse(
+        baseline=baseline_summary,
+        target=target_summary,
+        score_delta=round(target_summary.ats_score - baseline_summary.ats_score, 2),
+        component_deltas=component_deltas,
+        gained_skills=gained_skills,
+        lost_skills=lost_skills,
+        resolved_missing_skills=resolved_missing_skills,
+        remaining_missing_skills=remaining_missing_skills,
+        same_jd=same_jd,
+    )
+
 
 @router.get("/resumes/{resume_id}")
 def get_candidate_resume_details(
