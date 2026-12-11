@@ -249,20 +249,40 @@ export function initOnboarding() {
     const obBackBtn = document.getElementById('ob-back-btn');
     const obNextBtn = document.getElementById('ob-next-btn');
 
-    obRoleRecruiter.addEventListener('click', () => {
+    const selectRecruiterRole = () => {
         selectedRole = ROLES.RECRUITER;
         obRoleRecruiter.classList.add('selected');
         obRoleCandidate.classList.remove('selected');
+        obRoleRecruiter.setAttribute('aria-pressed', 'true');
+        obRoleCandidate.setAttribute('aria-pressed', 'false');
         hideObError();
         obNextBtn.disabled = false;
-    });
+    };
 
-    obRoleCandidate.addEventListener('click', () => {
+    const selectCandidateRole = () => {
         selectedRole = ROLES.CANDIDATE;
         obRoleCandidate.classList.add('selected');
         obRoleRecruiter.classList.remove('selected');
+        obRoleCandidate.setAttribute('aria-pressed', 'true');
+        obRoleRecruiter.setAttribute('aria-pressed', 'false');
         hideObError();
         obNextBtn.disabled = false;
+    };
+
+    obRoleRecruiter.addEventListener('click', selectRecruiterRole);
+    obRoleRecruiter.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectRecruiterRole();
+        }
+    });
+
+    obRoleCandidate.addEventListener('click', selectCandidateRole);
+    obRoleCandidate.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectCandidateRole();
+        }
     });
 
     obBackBtn.addEventListener('click', () => {

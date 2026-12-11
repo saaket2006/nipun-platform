@@ -1,6 +1,7 @@
 import { API_BASE, API_ENDPOINTS } from './constants.js';
 import * as state from './state.js';
 import { auth, signOut } from './firebase-init.js?v=5';
+import { escapeHTML } from './utils.js';
 
 /**
  * Shared HTTP request helper with dynamic Firebase ID token resolution,
@@ -233,7 +234,7 @@ function showOfflineBanner(message) {
     }
     const textSpan = document.getElementById("offline-warning-text");
     if (textSpan) {
-        textSpan.innerHTML = `&#x26A0;&#xFE0F; ${message}`;
+        textSpan.innerHTML = `&#x26A0;&#xFE0F; ${escapeHTML(message)}`;
     }
 }
 

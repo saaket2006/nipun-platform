@@ -650,7 +650,7 @@
                             <span>Hyderabad, India</span>
                         </li>
                         <li class="pt-2">
-                            <button id="contact-trigger-btn" class="text-xs font-semibold text-forest hover:underline bg-transparent border-none p-0 cursor-pointer">Open Contact Dialog</button>
+                            <button id="contact-trigger-card-btn" class="contact-trigger-btn text-xs font-semibold text-forest hover:underline bg-transparent border-none p-0 cursor-pointer">Open Contact Dialog</button>
                         </li>
                     </ul>
                 </div>
@@ -749,7 +749,7 @@
             <div class="footer-content">
                 <p>&copy; 2026 Nipun · Saaket Baldawa</p>
                 <div class="footer-links">
-                    <button id="contact-trigger-btn" class="footer-link-btn">Contact</button>
+                    <button id="contact-trigger-footer-btn" class="contact-trigger-btn footer-link-btn">Contact</button>
                     <a href="https://github.com/saaket2006/nipun-platform" target="_blank"
                         class="footer-link">GitHub</a>
                 </div>
@@ -760,7 +760,8 @@
 
     <!-- Auth Modal -->
     <div id="auth-modal" class="auth-modal-overlay hidden">
-        <div class="glass-card auth-card">
+        <div class="glass-card auth-card" style="position: relative;">
+            <button type="button" id="auth-close-btn" class="close-modal-btn" aria-label="Close authentication modal" style="position: absolute; top: 1rem; right: 1rem; background: transparent; border: none; color: var(--color-muted); font-size: 1.25rem; cursor: pointer; line-height: 1; padding: 0.25rem;">✕</button>
             <div class="auth-tabs" id="auth-tabs-container">
                 <button class="auth-tab active" id="tab-login">Login</button>
                 <button class="auth-tab" id="tab-signup">Sign Up</button>

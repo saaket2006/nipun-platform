@@ -25,6 +25,13 @@ export function initCandidatePage() {
     if (candDropZone && candResumesInput) {
         candDropZone.addEventListener('click', () => candResumesInput.click());
 
+        candDropZone.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                candResumesInput.click();
+            }
+        });
+
         candDropZone.addEventListener('dragover', (e) => {
             e.preventDefault();
             candDropZone.classList.add('drag-over');
@@ -200,7 +207,7 @@ function renderFileList() {
     if (candUploadedFile) {
         const li = document.createElement('li');
         li.innerHTML = `
-            <span>${candUploadedFile.name}</span>
+            <span>${escapeHTML(candUploadedFile.name)}</span>
             <span style="color: #ef4444; cursor:pointer;" onclick="removeCandFile()">✕</span>
         `;
         list.appendChild(li);
@@ -630,7 +637,7 @@ function renderTimelineList(historyList) {
                                 <span class="timeline-title-text">${escapeHTML(item.label)}</span>
                                 <span class="timeline-version-tag">V${item.version}</span>
                             </h3>
-                            <button onclick="renameCandidateAnalysis(${item.id}, '${item.label.replace(/'/g, "\\'")}')" class="timeline-rename-btn" title="Rename Label" aria-label="Rename Label">✎</button>
+                            <button type="button" class="timeline-rename-btn" data-resume-id="${escapeHTML(item.id)}" data-current-label="${escapeHTML(item.label)}" title="Rename Label" aria-label="Rename Label">✎</button>
                             ${isNewest ? `
                                 <div class="latest-version-badge" title="Latest version" aria-label="Latest version">
                                     <span class="latest-version-dot" aria-hidden="true"></span>
@@ -687,6 +694,19 @@ function renderTimelineList(historyList) {
             </div>
         `;
     }).join('');
+
+    if (!container.dataset.renameBound) {
+        container.dataset.renameBound = 'true';
+        container.addEventListener('click', (e) => {
+            const btn = e.target.closest('.timeline-rename-btn');
+            if (!btn) return;
+            const resumeId = btn.dataset.resumeId;
+            const currentLabel = btn.dataset.currentLabel || '';
+            if (resumeId) {
+                window.renameCandidateAnalysis(resumeId, currentLabel);
+            }
+        });
+    }
 }
 
 export function formatContactLink(containerId, type, rawValue) {
@@ -816,7 +836,10 @@ window.viewCandidateAnalysis = async (resumeId) => {
 
             cavJdDescEl.dataset.fullText = fullJdText;
             cavJdDescEl.dataset.previewText = previewJdText;
-            cavJdDescEl.textContent = previewJdText;
+            cavJdDescEl.textContent = details.job_description?.description || "N/A";
+            if (isLongJd) {
+                cavJdDescEl.textContent = previewJdText;
+            }
             cavJdDescEl.classList.toggle('collapsed', isLongJd);
             cavJdDescEl.classList.remove('expanded');
 
@@ -868,9 +891,9 @@ window.viewCandidateAnalysis = async (resumeId) => {
         const mat = details.matched_skills || [];
         const mis = details.missing_skills || [];
         
-        document.getElementById('cav-cand-extracted-skills').innerHTML = ext.map(s => `<span class="skill-tag">${s}</span>`).join('') || '<span style="color:#666">None</span>';
-        document.getElementById('cav-cand-matched-skills').innerHTML = mat.map(s => `<span class="skill-tag matched">${s}</span>`).join('') || '<span style="color:#666">None</span>';
-        document.getElementById('cav-cand-missing-skills').innerHTML = mis.map(s => `<span class="skill-tag missing">${s}</span>`).join('') || '<span style="color:#666">None</span>';
+        document.getElementById('cav-cand-extracted-skills').innerHTML = ext.map(s => `<span class="skill-tag">${escapeHTML(s)}</span>`).join('') || '<span style="color:#666">None</span>';
+        document.getElementById('cav-cand-matched-skills').innerHTML = mat.map(s => `<span class="skill-tag matched">${escapeHTML(s)}</span>`).join('') || '<span style="color:#666">None</span>';
+        document.getElementById('cav-cand-missing-skills').innerHTML = mis.map(s => `<span class="skill-tag missing">${escapeHTML(s)}</span>`).join('') || '<span style="color:#666">None</span>';
         
         const modal = document.getElementById('cand-analysis-view-modal');
         if (modal) {
@@ -922,11 +945,13 @@ window.toggleRecCard = (headerEl) => {
         content.classList.remove('hidden');
         chevron.style.transform = 'rotate(90deg)';
         headerEl.style.background = 'var(--color-paper-3)';
+        headerEl.setAttribute('aria-expanded', 'true');
     } else {
         content.style.display = 'none';
         content.classList.add('hidden');
         chevron.style.transform = 'rotate(0deg)';
         headerEl.style.background = 'var(--color-paper-2)';
+        headerEl.setAttribute('aria-expanded', 'false');
     }
 };
 
@@ -998,7 +1023,7 @@ export function renderRecommendations(recsData, resumeId = null) {
 
         html += `
             <div class="rec-card">
-                <div class="rec-card-header rec-header" onclick="toggleRecCard(this)">
+                <div class="rec-card-header rec-header" role="button" tabindex="0" aria-expanded="false" onclick="toggleRecCard(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleRecCard(this);}">
                     <div class="rec-header-title-wrap" style="display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0;">
                         <span class="rec-chevron" style="font-size: 0.75rem; color: var(--color-muted); transition: transform 0.2s; display: inline-block; flex-shrink: 0;">▶</span>
                         <strong class="rec-header-title" style="color: var(--color-ink); font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; word-break: break-word;">${escapeHTML(rec.title)}</strong>
@@ -1016,7 +1041,7 @@ export function renderRecommendations(recsData, resumeId = null) {
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
                             Actionable Advice
                         </h5>
-                        <p style="margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--color-ink);">${rec.description}</p>
+                        <p style="margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--color-ink);">${escapeHTML(rec.description)}</p>
                     </div>
                     
                     <div style="margin-bottom: 0.85rem;">
@@ -1024,12 +1049,12 @@ export function renderRecommendations(recsData, resumeId = null) {
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
                             Why We Recommend This
                         </h5>
-                        <p style="margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--color-ink-2);">${rec.reason}</p>
+                        <p style="margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--color-ink-2);">${escapeHTML(rec.reason)}</p>
                     </div>
         `;
 
         if (rec.related_skills && rec.related_skills.length > 0) {
-            const skillTags = rec.related_skills.map(s => `<span class="skill-tag" style="background: var(--color-paper-3); border: 1px solid var(--color-rule-2); color: var(--color-ink); font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 4px; display: inline-block; margin-right: 0.3rem; margin-top: 0.3rem;">${s}</span>`).join('');
+            const skillTags = rec.related_skills.map(s => `<span class="skill-tag" style="background: var(--color-paper-3); border: 1px solid var(--color-rule-2); color: var(--color-ink); font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 4px; display: inline-block; margin-right: 0.3rem; margin-top: 0.3rem;">${escapeHTML(s)}</span>`).join('');
             html += `
                     <div style="margin-top: 0.75rem;">
                         <h5 style="margin: 0 0 0.35rem 0; font-size: 0.75rem; color: var(--color-forest); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-family: var(--font-mono); display: flex; align-items: center; gap: 0.4rem;">
@@ -1082,11 +1107,13 @@ window.toggleXaiAccordion = (headerEl) => {
         content.classList.remove('hidden');
         chevron.style.transform = 'rotate(90deg)';
         headerEl.style.background = 'var(--color-paper-3)';
+        headerEl.setAttribute('aria-expanded', 'true');
     } else {
         content.style.display = 'none';
         content.classList.add('hidden');
         chevron.style.transform = 'rotate(0deg)';
         headerEl.style.background = 'var(--color-paper-2)';
+        headerEl.setAttribute('aria-expanded', 'false');
     }
 };
 
@@ -1181,7 +1208,7 @@ export function renderXaiContent(xaiData) {
 
         html += `
             <div class="xai-accordion-item" style="border: 1px solid var(--color-rule); border-radius: 8px; overflow: hidden; background: var(--color-paper-2); margin-bottom: 0.75rem;">
-                <div class="xai-accordion-header" onclick="toggleXaiAccordion(this)" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; cursor: pointer; transition: background 0.15s ease; user-select: none;">
+                <div class="xai-accordion-header" role="button" tabindex="0" aria-expanded="false" onclick="toggleXaiAccordion(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleXaiAccordion(this);}" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; cursor: pointer; transition: background 0.15s ease; user-select: none;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
                         <span class="xai-chevron" style="font-size: 0.75rem; color: var(--color-muted); transition: transform 0.2s; display: inline-block;">▶</span>
                         <strong style="color: var(--color-ink); font-size: 0.95rem; font-weight: 600;">${escapeHTML(comp.name)}</strong>
@@ -1245,10 +1272,10 @@ export function renderXaiContent(xaiData) {
                                         return `
                                             <div style="background: var(--color-paper-2); border: 1px solid var(--color-rule); padding: 0.75rem 1rem; border-radius: 6px; display: flex; flex-direction: column; gap: 0.25rem;">
                                                 <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                                                    <strong style="font-size: 0.85rem; color: var(--color-ink); font-weight: 600;">${ev.title}</strong>
-                                                    <span style="font-size: 0.7rem; color: ${impColor}; font-weight: bold; background: var(--color-paper-3); padding: 0.15rem 0.4rem; border-radius: 4px; text-transform: uppercase; font-family: var(--font-mono);">${ev.importance}</span>
+                                                    <strong style="font-size: 0.85rem; color: var(--color-ink); font-weight: 600;">${escapeHTML(ev.title)}</strong>
+                                                    <span style="font-size: 0.7rem; color: ${impColor}; font-weight: bold; background: var(--color-paper-3); padding: 0.15rem 0.4rem; border-radius: 4px; text-transform: uppercase; font-family: var(--font-mono);">${escapeHTML(ev.importance)}</span>
                                                 </div>
-                                                <p style="margin: 0; font-size: 0.8125rem; color: var(--color-ink-2); line-height: 1.4;">${ev.description}</p>
+                                                <p style="margin: 0; font-size: 0.8125rem; color: var(--color-ink-2); line-height: 1.4;">${escapeHTML(ev.description)}</p>
                                             </div>
                                         `;
                                     }).join('')}
@@ -1459,9 +1486,9 @@ function renderCandidateAnalysisResults(cand) {
         scoreInterpretation = "Moderate alignment. Core requirements partially met; targeted resume refinements can boost overall suitability.";
     }
 
-    const matchedTags = (cand.matched_skills || []).map(s => `<span class="skill-tag matched">${s}</span>`).join('') || '<span style="color:var(--color-muted)">None</span>';
-    const missingTags = (cand.missing_skills || []).map(s => `<span class="skill-tag missing">${s}</span>`).join('') || '<span style="color:var(--color-muted)">None</span>';
-    const extractedTags = (cand.matched_skills || []).concat(cand.missing_skills || []).map(s => `<span class="skill-tag">${s}</span>`).join('') || '<span style="color:var(--color-muted)">None</span>';
+    const matchedTags = (cand.matched_skills || []).map(s => `<span class="skill-tag matched">${escapeHTML(s)}</span>`).join('') || '<span style="color:var(--color-muted)">None</span>';
+    const missingTags = (cand.missing_skills || []).map(s => `<span class="skill-tag missing">${escapeHTML(s)}</span>`).join('') || '<span style="color:var(--color-muted)">None</span>';
+    const extractedTags = (cand.matched_skills || []).concat(cand.missing_skills || []).map(s => `<span class="skill-tag">${escapeHTML(s)}</span>`).join('') || '<span style="color:var(--color-muted)">None</span>';
 
     const xaiData = cand.xai || cand.analysis_metadata?.xai;
     const recsData = cand.recommendations || cand.analysis_metadata?.recommendations;
@@ -1473,9 +1500,9 @@ function renderCandidateAnalysisResults(cand) {
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
             </div>
             <div class="qv-meta" style="flex: 1; min-width: 220px;">
-                <h2 style="font-size: 1.6rem; font-family: var(--font-display); font-weight: 700; color: var(--color-ink); margin: 0 0 0.35rem 0;">${cand.name || 'Candidate Resume'}</h2>
+                <h2 style="font-size: 1.6rem; font-family: var(--font-display); font-weight: 700; color: var(--color-ink); margin: 0 0 0.35rem 0;">${escapeHTML(cand.name || 'Candidate Resume')}</h2>
                 <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                    <span class="score-badge ${scoreClass}" style="font-size: 1.15rem; font-family: var(--font-mono); font-weight: 700; padding: 0.35rem 0.85rem;">${cand.similarity_score}% Match</span>
+                    <span class="score-badge ${scoreClass}" style="font-size: 1.15rem; font-family: var(--font-mono); font-weight: 700; padding: 0.35rem 0.85rem;">${escapeHTML(cand.similarity_score)}% Match</span>
                     <span style="font-size: 0.8125rem; color: var(--color-muted);">Evaluated via Semantic Analysis Engine</span>
                 </div>
             </div>
@@ -1491,15 +1518,15 @@ function renderCandidateAnalysisResults(cand) {
                 <div class="profile-info-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
                     <div class="info-field" style="background: var(--color-paper-2); border: 1px solid var(--color-rule); padding: 0.85rem 1rem; border-radius: 8px;">
                         <span class="info-label" style="font-size: 0.75rem; color: var(--color-muted); font-family: var(--font-mono); display: block; margin-bottom: 0.25rem;">Education</span>
-                        <span class="info-value" style="color: var(--color-ink); font-weight: 600; font-size: 0.95rem;">${cand.education || 'N/A'}</span>
+                        <span class="info-value" style="color: var(--color-ink); font-weight: 600; font-size: 0.95rem;">${escapeHTML(cand.education || 'N/A')}</span>
                     </div>
                     <div class="info-field" style="background: var(--color-paper-2); border: 1px solid var(--color-rule); padding: 0.85rem 1rem; border-radius: 8px;">
                         <span class="info-label" style="font-size: 0.75rem; color: var(--color-muted); font-family: var(--font-mono); display: block; margin-bottom: 0.25rem;">Experience</span>
-                        <span class="info-value" style="color: var(--color-ink); font-weight: 600; font-size: 0.95rem;">${cand.experience ? `${cand.experience} Years` : '0 Years'}</span>
+                        <span class="info-value" style="color: var(--color-ink); font-weight: 600; font-size: 0.95rem;">${cand.experience ? `${escapeHTML(cand.experience)} Years` : '0 Years'}</span>
                     </div>
                     <div class="info-field" style="background: var(--color-paper-2); border: 1px solid var(--color-rule); padding: 0.85rem 1rem; border-radius: 8px;">
                         <span class="info-label" style="font-size: 0.75rem; color: var(--color-muted); font-family: var(--font-mono); display: block; margin-bottom: 0.25rem;">Projects Match</span>
-                        <span class="info-value" style="color: var(--color-ink); font-weight: 600; font-size: 0.95rem;">${cand.projects ? `${cand.projects} out of 3 projects` : '0 projects'}</span>
+                        <span class="info-value" style="color: var(--color-ink); font-weight: 600; font-size: 0.95rem;">${cand.projects ? `${escapeHTML(cand.projects)} out of 3 projects` : '0 projects'}</span>
                     </div>
                 </div>
             </div>
