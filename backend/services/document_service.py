@@ -1,9 +1,54 @@
 import io
+import os
+from typing import Optional, Set
 import PyPDF2
 import docx
 import logging
 
+from backend.config import settings
+
 logger = logging.getLogger("resume_screener")
+
+
+class FileTooLargeError(ValueError):
+    """Raised when an uploaded file exceeds the configured maximum byte limit."""
+
+
+async def read_upload_bounded(
+    upload_file,
+    max_size: Optional[int] = None,
+    allowed_extensions: Optional[Set[str]] = None,
+) -> bytes:
+    """Validate upload file extension before reading and enforce a bounded byte limit."""
+    if max_size is None:
+        max_size = settings.MAX_FILE_SIZE
+    if allowed_extensions is None:
+        allowed_extensions = settings.ALLOWED_EXTENSIONS
+
+    filename = (getattr(upload_file, "filename", None) or "").strip()
+    _, ext = os.path.splitext(filename.lower())
+    if not filename or ext not in allowed_extensions:
+        allowed_list = ", ".join(sorted(allowed_extensions))
+        raise ValueError(f"Unsupported file format '{ext or 'unknown'}'. Allowed formats: {allowed_list}.")
+
+    chunks = []
+    total_read = 0
+    chunk_size = 64 * 1024  # 64 KiB
+    limit = max_size + 1
+
+    while total_read < limit:
+        to_read = min(chunk_size, limit - total_read)
+        chunk = await upload_file.read(to_read)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        total_read += len(chunk)
+        if total_read > max_size:
+            raise FileTooLargeError(
+                f"File '{filename}' exceeds the maximum allowed size of {max_size // (1024 * 1024)}MB."
+            )
+
+    return b"".join(chunks)
 
 def extract_text_from_pdf(file_bytes: bytes) -> str:
     """Extract text from a PDF file."""
@@ -56,8 +101,5 @@ def extract_text(file_bytes: bytes, filename: str) -> str:
         logger.warning("Unsupported legacy Word format rejected: %s", filename)
         raise ValueError("Unsupported file format: '.doc' legacy binary format is not supported. Please convert and upload your resume as '.docx' or '.pdf'.")
     else:
-        # Fallback for plain text or unsupported formats
-        try:
-            return file_bytes.decode('utf-8')
-        except UnicodeDecodeError:
-            raise ValueError("Unsupported file format or unreadable text encoding.")
+        logger.warning("Unsupported file format rejected: %s", filename)
+        raise ValueError("Unsupported file format. Only '.pdf' and '.docx' files are supported.")

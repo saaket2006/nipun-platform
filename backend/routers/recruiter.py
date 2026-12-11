@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from backend.services.screening_service import screen_resumes
+from backend.services.document_service import read_upload_bounded, FileTooLargeError
 from backend.limiter import limiter
 from backend.dependencies.auth_deps import require_recruiter
 from backend.database.database import get_db
@@ -133,13 +134,20 @@ async def process_resumes(
         if not filename:
             continue
         try:
-            content = await resume.read()
+            content = await read_upload_bounded(resume)
             resumes_data.append({
                 "filename": filename,
                 "content": content
             })
+        except FileTooLargeError as e:
+            logger.warning("Recruiter upload rejected (file too large) '%s': %s", filename, e)
+            raise HTTPException(status_code=413, detail="Uploaded file exceeds maximum allowed size")
+        except ValueError as e:
+            logger.warning("Recruiter upload rejected (invalid format) '%s': %s", filename, e)
+            raise HTTPException(status_code=400, detail="Unsupported file format. Only PDF and DOCX files are allowed.")
         except Exception as e:
             logger.error("Failed to read uploaded resume file '%s': %s", filename, e)
+            raise HTTPException(status_code=400, detail="Unreadable resume file")
             
     try:
         results = await screen_resumes(
@@ -181,7 +189,8 @@ async def process_resumes(
                 # If it's a context, the event is nested
                 event = res.event if hasattr(res, 'event') else res
                 if event.status != "success":
-                    raise HTTPException(status_code=500, detail=event.error_message)
+                    logger.error("Recruiter persistence failed: %s", event.error_message)
+                    raise HTTPException(status_code=500, detail="Internal server error while saving screening results")
 
         db.commit()
         logger.info("Screening persisted successfully for job description ID %s", getattr(jd_model, "id", None))
@@ -261,7 +270,8 @@ async def process_resumes(
         return results
     except ValueError as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.warning("Recruiter screening validation error: %s", e)
+        raise HTTPException(status_code=400, detail="Invalid screening request or unreadable file")
     except Exception as e:
         db.rollback()
         logger.exception("Error during screening:")

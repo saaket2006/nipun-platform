@@ -46,13 +46,22 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     user = db.query(User).filter(User.firebase_uid == uid).first()
 
     # 2. Temporary Dev Transition Linking: Match existing dev accounts where firebase_uid IS NULL
+    # Require email_verified == True to prevent account takeover via unverified Firebase email claims.
     if not user and email:
-        user = db.query(User).filter(
+        existing_unlinked = db.query(User).filter(
             func.lower(User.email) == email.lower(),
             User.firebase_uid.is_(None)
         ).first()
 
-        if user:
+        if existing_unlinked:
+            if decoded_token.get("email_verified") is not True:
+                logger.warning("Refusing to link Firebase UID %s to unverified email: %s", uid, email)
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Email address must be verified before linking an existing account.",
+                )
+
+            user = existing_unlinked
             logger.info("Linking Firebase UID %s to pre-existing PostgreSQL user: %s", uid, user.email)
             user.firebase_uid = uid
             try:

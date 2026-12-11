@@ -54,7 +54,7 @@ class Settings:
         self.DATABASE_URL: str = os.getenv("DATABASE_URL", "")
 
         # JWT Authentication Settings (Legacy fallback)
-        self.JWT_SECRET: str = os.getenv("JWT_SECRET", "")
+        self._jwt_secret: str = os.getenv("JWT_SECRET", "").strip()
         self.JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
         self.JWT_EXPIRY_MINUTES: int = int(os.getenv("JWT_EXPIRY_MINUTES", "1440"))
 
@@ -93,8 +93,16 @@ class Settings:
     }
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
     DATABASE_URL: str = os.getenv("DATABASE_URL", "")
-    JWT_SECRET: str = os.getenv("JWT_SECRET", "")
+    _jwt_secret: str = os.getenv("JWT_SECRET", "").strip()
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
+
+    @property
+    def JWT_SECRET(self) -> str:
+        """Return configured JWT_SECRET or fail loudly if empty."""
+        secret = self._jwt_secret or os.getenv("JWT_SECRET", "").strip()
+        if not secret:
+            raise RuntimeError("JWT_SECRET is not configured. Refusing to use an empty secret for HS256 signing.")
+        return secret
     JWT_EXPIRY_MINUTES: int = int(os.getenv("JWT_EXPIRY_MINUTES", "1440"))
     FIREBASE_PROJECT_ID: str = os.getenv("FIREBASE_PROJECT_ID", os.getenv("VITE_FIREBASE_PROJECT_ID", "nipun-platform"))
     FIREBASE_CREDENTIALS_JSON: str = os.getenv("FIREBASE_CREDENTIALS_JSON", "")

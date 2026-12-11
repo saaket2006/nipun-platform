@@ -1,16 +1,22 @@
 import logging
 from typing import Optional
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, Request
 from sqlalchemy.orm import Session, joinedload
 
+from backend.config import settings
+from backend.limiter import limiter
 from backend.dependencies.auth_deps import require_candidate
 from backend.database.database import get_db
 from backend.models.models import User, Resume, JobDescription, ScanResult, CandidateProfile
 from backend.models.enums import ResumeStatus
-from backend.services.document_service import extract_text as parse_document_text
+from backend.services.document_service import (
+    extract_text as parse_document_text,
+    read_upload_bounded,
+    FileTooLargeError,
+)
 from backend.services.screening_service import screen_resumes
 from backend.services.metadata_builder import build_analysis_metadata
-from backend.schemas.schemas import CandidateProfileUpdate, UserProfileResponse
+from backend.schemas.schemas import CandidateProfileUpdate, UserProfileResponse, ResumeLabelUpdate
 import time
 
 logger = logging.getLogger("resume_screener")
@@ -23,7 +29,9 @@ def candidate_status():
     return {"status": "candidate service is active"}
 
 @router.post("/process")
+@limiter.limit(settings.RATE_LIMIT)
 async def process_candidate_resume(
+    request: Request,
     job_description: str = Form(...),
     resume: UploadFile = File(...),
     label: Optional[str] = Form(None),
@@ -45,7 +53,13 @@ async def process_candidate_resume(
 
     filename = resume.filename
     try:
-        content = await resume.read()
+        content = await read_upload_bounded(resume)
+    except FileTooLargeError as e:
+        logger.warning("Candidate upload rejected (file too large): %s", e)
+        raise HTTPException(status_code=413, detail="Uploaded file exceeds maximum allowed size")
+    except ValueError as e:
+        logger.warning("Candidate upload rejected (invalid format): %s", e)
+        raise HTTPException(status_code=400, detail="Unsupported file format. Only PDF and DOCX files are allowed.")
     except Exception as e:
         logger.error("Failed to read candidate resume file: %s", e)
         raise HTTPException(status_code=400, detail="Unreadable resume file")
@@ -56,7 +70,7 @@ async def process_candidate_resume(
         raw_text = parse_document_text(content, filename)
     except ValueError as e:
         logger.error("Resume extraction failed: %s", e)
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Unable to extract text from the uploaded resume. Please ensure it is a valid PDF or DOCX file.")
 
     try:
         # 2. Run screening using existing ATS service
@@ -119,7 +133,8 @@ async def process_candidate_resume(
         )
         
         if persistence_result.status != "success":
-            raise HTTPException(status_code=500, detail=persistence_result.error_message)
+            logger.error("Candidate persistence failed: %s", persistence_result.error_message)
+            raise HTTPException(status_code=500, detail="Internal server error while saving screening results")
             
         db.commit()
         
@@ -153,7 +168,8 @@ async def process_candidate_resume(
         raise
     except ValueError as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.warning("Candidate screening validation error: %s", e)
+        raise HTTPException(status_code=400, detail="Invalid input or unreadable resume file")
     except Exception as e:
         db.rollback()
         logger.exception("Error during candidate screening:")
@@ -307,7 +323,7 @@ def delete_candidate_resume(
 @router.put("/resumes/{resume_id}/label")
 def update_candidate_resume_label(
     resume_id: int,
-    payload: dict,
+    payload: ResumeLabelUpdate,
     current_user: User = Depends(require_candidate),
     db: Session = Depends(get_db)
 ):
@@ -323,11 +339,7 @@ def update_candidate_resume_label(
     if not resume:
         raise HTTPException(status_code=404, detail="Resume version not found")
 
-    new_label = payload.get("label")
-    if not new_label or not new_label.strip():
-        raise HTTPException(status_code=400, detail="Label cannot be empty")
-
-    resume.label = new_label.strip()
+    resume.label = payload.label
     resume.label_source = "USER"
     db.commit()
     return {"message": "Label updated successfully", "label": resume.label}

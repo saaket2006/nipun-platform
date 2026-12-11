@@ -6,7 +6,6 @@ from backend.models.enums import UserRole, CompanyType
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8)
-    role: Optional[UserRole] = Field(default=None)
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -113,6 +112,16 @@ class RecruiterProfileUpdate(BaseModel):
     def validate_company_type(cls, v):
         if v is None:
             raise ValueError("company_type cannot be null")
+        return v
+
+class ResumeLabelUpdate(BaseModel):
+    label: str = Field(..., min_length=1, max_length=255)
+
+    @field_validator("label", mode="before")
+    @classmethod
+    def strip_label(cls, v):
+        if isinstance(v, str):
+            return v.strip()
         return v
 
 class OnboardingStatusResponse(BaseModel):
