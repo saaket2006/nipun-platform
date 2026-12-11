@@ -12,6 +12,7 @@ import * as api from './api.js';
 import { getCandidateRowHTML, getCandidateDetailRowHTML } from './components/candidateCard.js';
 import { toggleButtonLoading } from './components/loadingSpinner.js';
 import { MESSAGES } from './constants.js';
+import { escapeHTML } from './utils.js';
 
 let uploadedFiles = [];
 
@@ -146,7 +147,7 @@ onReady(() => {
         uploadedFiles.forEach((file, index) => {
             const li = document.createElement('li');
             li.innerHTML = `
-                <span>${file.name}</span>
+                <span>${escapeHTML(file.name)}</span>
                 <span style="color: #ef4444; cursor:pointer;" onclick="removeFile(${index})">&times;</span>
             `;
             fileList.appendChild(li);
