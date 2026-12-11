@@ -1,13 +1,14 @@
-from sqlalchemy.orm import Session
-from typing import Optional
+import asyncio
 import time
 import logging
-from typing import List, Dict
+import uuid
+from typing import List, Dict, Optional
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 from backend.services.nlp_service import preprocess_text
 from backend.services.skill_extractor import extract_skills
 from backend.services.scoring_service import rank_candidates
-from backend.services.pipeline import AnalysisPipeline
-from fastapi.concurrency import run_in_threadpool
+from backend.services.pipeline import AnalysisPipeline, AnalysisContext
 
 logger = logging.getLogger("resume_screener")
 
@@ -17,7 +18,8 @@ async def screen_resumes(
     resumes: List[Dict],
     db: Optional[Session] = None,
     profile_id: Optional[int] = None,
-    custom_scoring_config: Optional[Dict] = None
+    custom_scoring_config: Optional[Dict] = None,
+    include_recommendations: bool = True,
 ) -> Dict:
     """
     Core business logic to screen and rank candidate resumes against a job description.
@@ -42,42 +44,63 @@ async def screen_resumes(
     logger.info("JD skills extracted (%d): %s", len(jd_skills), ", ".join(jd_skills))
 
     processed_resumes = []
+    skipped_files = []
     pipeline = AnalysisPipeline()
 
-    pipeline_config = {}
+    # Resolve scoring profile once before concurrent batch execution so SQLAlchemy Session
+    # is never shared across concurrent tasks/threads.
+    if db is not None:
+        await pipeline.profile_stage.warm_cache(db, profile_id)
+
+    pipeline_config = {"include_recommendations": include_recommendations}
     if custom_scoring_config:
         pipeline_config["custom_scoring"] = custom_scoring_config
 
-    for resume in resumes:
+    semaphore = asyncio.Semaphore(4)
+
+    async def _process_single_resume(resume: Dict):
         filename = resume.get("filename", "unknown_file")
         contents = resume.get("content", b"")
-
-        # Execute Stages 1-7 of the analysis pipeline
-        import uuid
-        from backend.services.pipeline import AnalysisContext
+        raw_text = resume.get("raw_text", "")
         context = AnalysisContext(
             request_id=str(uuid.uuid4()),
             profile_id=profile_id,
-            configuration=pipeline_config
+            configuration=dict(pipeline_config),
         )
-        recommendation_result = await pipeline.run_analysis(
-            filename=filename,
-            content_bytes=contents,
-            job_description=job_description,
-            clean_jd=clean_jd,
-            db=db,
-            context=context
-        )
+        async with semaphore:
+            recommendation_result = await pipeline.run_analysis(
+                filename=filename,
+                content_bytes=contents,
+                job_description=job_description,
+                clean_jd=clean_jd,
+                db=None,
+                context=context,
+                raw_text=raw_text,
+                jd_skills_objs=jd_skills_objs,
+                include_recommendations=include_recommendations,
+            )
+        return filename, context, recommendation_result
 
+    outcomes = await asyncio.gather(*[_process_single_resume(r) for r in resumes])
+
+    for filename, context, recommendation_result in outcomes:
         if recommendation_result.status != "success":
-            logger.warning("Resume pipeline failed for '%s': %s", filename, recommendation_result.error_message)
+            err_msg = recommendation_result.error_message or "Processing Failed"
+            logger.warning("Resume pipeline failed for '%s': %s", filename, err_msg)
+            skipped_files.append({
+                "filename": filename,
+                "error": err_msg,
+            })
             processed_resumes.append({
                 "filename": filename,
-                "name": recommendation_result.error_message,
+                "name": err_msg,
                 "email": "N/A",
                 "phone": "N/A",
                 "matched_skills": [],
-                "missing_skills": sorted(jd_skills)
+                "missing_skills": sorted(jd_skills),
+                "status": "error",
+                "error": err_msg,
+                "pipeline_context": None,
             })
             continue
 
@@ -110,7 +133,8 @@ async def screen_resumes(
             "xai_explanations": recommendation_result.explanation.xai_explanations,
             "analysis_metadata": recommendation_result.explanation.analysis_metadata,
             "pipeline_event": recommendation_result,
-            "pipeline_context": context
+            "pipeline_context": context,
+            "status": "success",
         })
 
         logger.info("Processed candidate: '%s' | Edu: %s | Exp: %d yrs | Internships: %d | Skills: %d matched, %d missing | Semantic Score: %.1f%%",
@@ -149,8 +173,11 @@ async def screen_resumes(
             "xai_explanations": cand.get("xai_explanations"),
             "analysis_metadata": cand.get("analysis_metadata"),
             "pipeline_event": cand.get("pipeline_event"),
-            "pipeline_context": cand.get("pipeline_context")
+            "pipeline_context": cand.get("pipeline_context"),
+            "status": cand.get("status", "success"),
         }
+        if cand.get("error"):
+            cand_dict["error"] = cand["error"]
         final_response.append(cand_dict)
 
     elapsed = round(time.time() - start_time, 2)
@@ -163,19 +190,21 @@ async def screen_resumes(
     logger.info("=" * 60)
 
     applied_scoring_config = None
-    if final_response:
-        cand0 = final_response[0]
-        meta0 = cand0.get("analysis_metadata") or {}
-        applied_scoring_config = {
-            "is_custom": meta0.get("is_custom_scoring", False),
-            "profile_id": meta0.get("profile_id"),
-            "profile_name": meta0.get("profile_name", "General Software Engineer"),
-            "component_weights": meta0.get("component_weights", {"skills": 0.50, "experience": 0.25, "education": 0.15, "projects": 0.10}),
-            "scoring_thresholds": meta0.get("scoring_thresholds", {"max_experience_years": 10.0, "project_target_count": 3})
-        }
+    for cand in final_response:
+        meta0 = cand.get("analysis_metadata")
+        if meta0:
+            applied_scoring_config = {
+                "is_custom": meta0.get("is_custom_scoring", False),
+                "profile_id": meta0.get("profile_id"),
+                "profile_name": meta0.get("profile_name", "General Software Engineer"),
+                "component_weights": meta0.get("component_weights", {"skills": 0.50, "experience": 0.25, "education": 0.15, "projects": 0.10}),
+                "scoring_thresholds": meta0.get("scoring_thresholds", {"max_experience_years": 10.0, "project_target_count": 3})
+            }
+            break
 
     return {
         "results": final_response,
         "jd_skills": sorted(jd_skills),
-        "scoring_config": applied_scoring_config
+        "scoring_config": applied_scoring_config,
+        "skipped_files": skipped_files,
     }

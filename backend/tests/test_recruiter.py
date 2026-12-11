@@ -982,3 +982,120 @@ def test_delete_job_description_preserves_scan_results_and_snapshots(db_session)
     assert persisted_snap.description == "Original JD Body"
 
 
+@pytest.mark.anyio
+async def test_process_resumes_reraises_http_exception(monkeypatch):
+    """Verify HTTPException raised inside process_resumes try block is not swallowed into 500."""
+    from backend.routers.recruiter import process_resumes
+    from fastapi import UploadFile, HTTPException
+    from starlette.requests import Request
+    import io
+
+    mock_db = MagicMock(spec=Session)
+    mock_user = MagicMock(spec=User)
+    mock_user.id = 5
+    mock_db.query.return_value.filter.return_value.first.return_value = None
+
+    async def mock_screen_resumes(*args, **kwargs):
+        raise HTTPException(status_code=404, detail="Profile not found")
+
+    monkeypatch.setattr("backend.routers.recruiter.screen_resumes", mock_screen_resumes)
+
+    fake_file = UploadFile(filename="resume.pdf", file=io.BytesIO(b"%PDF-1.4 dummy"))
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/recruiter/process",
+        "headers": [(b"host", b"testserver")],
+        "client": ("127.0.0.1", 12345),
+    }
+    mock_request = Request(scope)
+
+    with pytest.raises(HTTPException) as exc_info:
+        await process_resumes(
+            request=mock_request,
+            job_description="Seeking software engineer",
+            resumes=[fake_file],
+            current_user=mock_user,
+            db=mock_db,
+        )
+    assert exc_info.value.status_code == 404
+    assert exc_info.value.detail == "Profile not found"
+    mock_db.rollback.assert_called_once()
+
+
+@pytest.mark.anyio
+async def test_process_resumes_isolates_per_file_errors(monkeypatch):
+    """Verify corrupt/unreadable files in a batch are skipped cleanly without crashing or persisting."""
+    from backend.routers.recruiter import process_resumes
+    from fastapi import UploadFile
+    from starlette.requests import Request
+    import docx
+    import io
+
+    mock_db = MagicMock(spec=Session)
+    mock_user = MagicMock(spec=User)
+    mock_user.id = 5
+    mock_db.query.return_value.filter.return_value.first.return_value = None
+
+    captured_kwargs = {}
+    captured_batch_args = []
+
+    from backend.services.screening_service import screen_resumes as real_screen_resumes
+
+    async def spy_screen_resumes(*args, **kwargs):
+        captured_kwargs.update(kwargs)
+        return await real_screen_resumes(*args, **kwargs)
+
+    monkeypatch.setattr("backend.routers.recruiter.screen_resumes", spy_screen_resumes)
+
+    mock_stage = MagicMock()
+    mock_res = MagicMock()
+    mock_res.status = "success"
+    mock_res.event = MagicMock(status="success")
+
+    def capture_execute_batch(batch_args):
+        captured_batch_args.extend(batch_args)
+        return [mock_res]
+
+    mock_stage.execute_batch.side_effect = capture_execute_batch
+    monkeypatch.setattr("backend.services.pipeline.PersistenceStage", lambda db: mock_stage)
+
+    # Valid DOCX resume
+    doc = docx.Document()
+    doc.add_paragraph("Alice Valid")
+    doc.add_paragraph("alice@example.com")
+    doc.add_paragraph("5 years experience in Python and FastAPI.")
+    bio = io.BytesIO()
+    doc.save(bio)
+    valid_file = UploadFile(filename="valid.docx", file=io.BytesIO(bio.getvalue()))
+
+    # Corrupt PDF resume (will fail inside ResumeTextExtractionStage as Unreadable File)
+    corrupt_file = UploadFile(filename="corrupt.pdf", file=io.BytesIO(b"not a valid pdf"))
+
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/recruiter/process",
+        "headers": [(b"host", b"testserver")],
+        "client": ("127.0.0.1", 12345),
+    }
+    mock_request = Request(scope)
+
+    result = await process_resumes(
+        request=mock_request,
+        job_description="Seeking Python FastAPI engineer",
+        resumes=[valid_file, corrupt_file],
+        current_user=mock_user,
+        db=mock_db,
+    )
+
+    # Recruiter must disable recommendations
+    assert captured_kwargs.get("include_recommendations") is False
+    # Only the valid resume should be passed to PersistenceStage.execute_batch
+    assert len(captured_batch_args) == 1
+    # Skipped files summary must record the corrupt file
+    assert len(result.get("skipped_files", [])) == 1
+    assert result["skipped_files"][0]["filename"] == "corrupt.pdf"
+    assert result["skipped_files"][0]["error"] == "Unreadable File"
+
+

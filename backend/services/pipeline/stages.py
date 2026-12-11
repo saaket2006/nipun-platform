@@ -5,6 +5,7 @@ import traceback
 import datetime
 from typing import Any, Optional, Dict, List
 from abc import ABC, abstractmethod
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
@@ -56,6 +57,21 @@ class PipelineStage(ABC):
 class ResumeTextExtractionStage(PipelineStage):
     """Stage 1: Validates and extracts raw text from resume bytes."""
 
+    @staticmethod
+    def _extract_and_preprocess(
+        content_bytes: bytes,
+        filename: str,
+        pre_extracted_raw_text: str = "",
+    ) -> tuple[str, str]:
+        if pre_extracted_raw_text and pre_extracted_raw_text.strip():
+            raw_text = pre_extracted_raw_text
+        else:
+            raw_text = extract_text(content_bytes, filename)
+        if not raw_text or not raw_text.strip():
+            raise ValueError("Extracted resume text is empty")
+        clean_text = preprocess_text(raw_text)
+        return raw_text, clean_text
+
     async def execute(self, arg: Any) -> Any:
         is_context = isinstance(arg, AnalysisContext)
         event = arg.event if is_context else arg
@@ -84,10 +100,15 @@ class ResumeTextExtractionStage(PipelineStage):
                 return arg
             return event
 
-        # Text extraction
+        # Text extraction (offloaded to threadpool)
         try:
-            event.raw_text = extract_text(event.content_bytes, event.filename)
-            event.clean_text = preprocess_text(event.raw_text)
+            pre_raw_text = getattr(event, "raw_text", "") or ""
+            event.raw_text, event.clean_text = await run_in_threadpool(
+                self._extract_and_preprocess,
+                event.content_bytes,
+                event.filename,
+                pre_raw_text,
+            )
         except Exception as e:
             logger.error("Skipping '%s': Text extraction failed: %s", event.filename, e)
             event.status = "error"
@@ -102,6 +123,20 @@ class ResumeTextExtractionStage(PipelineStage):
 class SkillExtractionStage(PipelineStage):
     """Stage 2: Extracts technical skills from raw text."""
 
+    @staticmethod
+    def _extract_skills_sync(
+        job_description: str,
+        raw_text: str,
+        pre_jd_skills_objs: Optional[List[Any]] = None,
+    ) -> tuple[List[Any], List[Any]]:
+        jd_skills_objs = (
+            pre_jd_skills_objs
+            if pre_jd_skills_objs is not None
+            else extract_skills(job_description)
+        )
+        candidate_skills_objs = extract_skills(raw_text)
+        return jd_skills_objs, candidate_skills_objs
+
     async def execute(self, arg: Any) -> Any:
         is_context = isinstance(arg, AnalysisContext)
         event = arg.event if is_context else arg
@@ -114,10 +149,19 @@ class SkillExtractionStage(PipelineStage):
             return output
 
         try:
-            # Extract skills from job description and candidate resume
-            output.jd_skills_objs = extract_skills(event.job_description)
-            output.jd_skills_names = [s.canonical_name.lower() for s in output.jd_skills_objs]
-            output.candidate_skills_objs = extract_skills(event.raw_text)
+            pre_jd_skills = getattr(event, "jd_skills_objs", None)
+            if pre_jd_skills is None and is_context and getattr(arg, "configuration", None):
+                pre_jd_skills = arg.configuration.get("jd_skills_objs")
+
+            jd_skills_objs, candidate_skills_objs = await run_in_threadpool(
+                self._extract_skills_sync,
+                event.job_description,
+                event.raw_text,
+                pre_jd_skills,
+            )
+            output.jd_skills_objs = jd_skills_objs
+            output.jd_skills_names = [s.canonical_name.lower() for s in jd_skills_objs]
+            output.candidate_skills_objs = candidate_skills_objs
         except Exception as e:
             logger.error("Skill extraction stage failed: %s", e)
             output.status = "error"
@@ -132,6 +176,17 @@ class SkillExtractionStage(PipelineStage):
 class SemanticMatchingStage(PipelineStage):
     """Stage 3: Performs semantic skill matching using the Semantic Scoring Engine."""
 
+    @staticmethod
+    def _match_and_score_sync(
+        jd_skills_objs: List[Any],
+        candidate_skills_objs: List[Any],
+    ) -> tuple[List[Any], float]:
+        matcher = SemanticMatcher()
+        scorer = SemanticScorer()
+        match_results = matcher.match_skills(jd_skills_objs, candidate_skills_objs)
+        semantic_breakdown = scorer.calculate_score(match_results)
+        return match_results, semantic_breakdown["overall"]
+
     async def execute(self, arg: Any) -> Any:
         is_context = isinstance(arg, AnalysisContext)
         event = arg.event if is_context else arg
@@ -144,12 +199,11 @@ class SemanticMatchingStage(PipelineStage):
             return output
 
         try:
-            matcher = SemanticMatcher()
-            scorer = SemanticScorer()
-
-            match_results = matcher.match_skills(event.jd_skills_objs, event.candidate_skills_objs)
-            semantic_breakdown = scorer.calculate_score(match_results)
-            semantic_score = semantic_breakdown["overall"]
+            match_results, semantic_score = await run_in_threadpool(
+                self._match_and_score_sync,
+                event.jd_skills_objs,
+                event.candidate_skills_objs,
+            )
 
             output.match_results = match_results
 
@@ -213,6 +267,42 @@ class ScoringProfileResolutionStage(PipelineStage):
         self.db = db
         self._profile_cache = {}
 
+    @staticmethod
+    def _query_profile_sync(db: Session, profile_id: Optional[int]):
+        if profile_id is not None:
+            return db.query(ScoringProfile).filter(ScoringProfile.id == profile_id).first()
+        return db.query(ScoringProfile).filter(ScoringProfile.is_default == True).first()
+
+    async def warm_cache(self, db: Optional[Session], profile_id: Optional[int] = None) -> None:
+        """Resolve and cache a scoring profile once before concurrent batch execution."""
+        cache_key = profile_id if profile_id is not None else "default"
+        if cache_key in self._profile_cache or db is None:
+            return
+        try:
+            resolved = await run_in_threadpool(self._query_profile_sync, db, profile_id)
+            if resolved:
+                w = resolved.weights
+                if isinstance(w, str):
+                    w = json.loads(w)
+                self._profile_cache[cache_key] = {
+                    "id": resolved.id,
+                    "name": resolved.name,
+                    "weights": {k: float(v) for k, v in w.items()},
+                }
+            else:
+                self._profile_cache[cache_key] = {
+                    "id": None,
+                    "name": "General Software Engineer",
+                    "weights": default_scoring_profile_policy.default_weights,
+                }
+        except Exception as e:
+            logger.error("Scoring profile cache warm-up failed: %s. Falling back to default.", e)
+            self._profile_cache[cache_key] = {
+                "id": None,
+                "name": "General Software Engineer",
+                "weights": default_scoring_profile_policy.default_weights,
+            }
+
     async def execute(self, arg: Any) -> Any:
         is_context = isinstance(arg, AnalysisContext)
         event = arg.event if is_context else arg
@@ -238,13 +328,10 @@ class ScoringProfileResolutionStage(PipelineStage):
                 output.weights = cached["weights"]
                 logger.info(f"Using cached scoring profile '{cached['name']}' with weights: {cached['weights']}")
             else:
-                # If DB session is provided, resolve from DB
+                # If DB session is provided, resolve from DB in threadpool
                 resolved = None
-                if self.db and profile_id is not None:
-                    resolved = self.db.query(ScoringProfile).filter(ScoringProfile.id == profile_id).first()
-                elif self.db:
-                    # Resolve default profile
-                    resolved = self.db.query(ScoringProfile).filter(ScoringProfile.is_default == True).first()
+                if self.db is not None:
+                    resolved = await run_in_threadpool(self._query_profile_sync, self.db, profile_id)
 
                 if resolved:
                     output.profile_id = resolved.id
@@ -315,6 +402,97 @@ class ScoringProfileResolutionStage(PipelineStage):
 class ScoringStage(PipelineStage):
     """Stage 4: Scores candidate details (experience, education, projects, document similarity)."""
 
+    @staticmethod
+    def _score_sync(
+        raw_text: str,
+        jd_skills: List[str],
+        matched_serialized: List[str],
+        semantic_score: float,
+        weights: Dict[str, float],
+        max_exp: float,
+        target_proj: int,
+    ) -> Dict[str, Any]:
+        candidate_name = extract_name(raw_text)
+        candidate_email = extract_email(raw_text)
+        candidate_phone = extract_phone(raw_text)
+        candidate_linkedin = extract_linkedin(raw_text)
+        candidate_github = extract_github(raw_text)
+        candidate_experience = extract_experience(raw_text)
+        candidate_internships = extract_relevant_internships(raw_text, jd_skills)
+        candidate_education = extract_education(raw_text)
+        candidate_projects = extract_projects(raw_text)
+
+        skill_score = semantic_score
+
+        # 1. Experience Score (Max years from event threshold or default policy)
+        effective_exp_years = candidate_experience + (candidate_internships * 0.5)
+        experience_score = min((effective_exp_years / max_exp) * 100, 100)
+
+        # 2. Education Score
+        if candidate_education == "PhD":
+            education_score = 100
+        elif candidate_education == "Master":
+            education_score = 80
+        elif candidate_education == "Bachelor":
+            education_score = 60
+        else:
+            education_score = 20
+
+        # 3. Projects Score (Target count from event threshold or default policy, capped at 100%)
+        projects_score = min(100.0, (candidate_projects / target_proj) * 100)
+
+        # 4. Overall Similarity Score (Weights dynamically from resolved profile weights)
+        skills_w = weights.get("skills", 0.50)
+        experience_w = weights.get("experience", 0.25)
+        education_w = weights.get("education", 0.15)
+        projects_w = weights.get("projects", 0.10)
+
+        similarity_score = round(
+            skill_score * skills_w
+            + experience_score * experience_w
+            + education_score * education_w
+            + projects_score * projects_w,
+            2,
+        )
+
+        # 5. TF-IDF Cosine Similarity for Document Similarity Component
+        doc_similarity_score = 0.0
+        try:
+            from sklearn.feature_extraction.text import TfidfVectorizer
+            from sklearn.metrics.pairwise import cosine_similarity
+
+            jd_text = " ".join(jd_skills)
+            cand_text = " ".join(matched_serialized)
+
+            if jd_text.strip() and cand_text.strip():
+                vectorizer = TfidfVectorizer(stop_words='english')
+                tfidf_jd = vectorizer.fit_transform([jd_text])
+                if len(vectorizer.vocabulary_) > 0:
+                    tfidf_cand = vectorizer.transform([cand_text])
+                    sim = float(cosine_similarity(tfidf_jd, tfidf_cand).flatten()[0]) * 100
+                    doc_similarity_score = round(sim, 2)
+        except Exception as ex:
+            logger.error("Failed to compute TF-IDF similarity in stage: %s", ex)
+
+        return {
+            "candidate_name": candidate_name,
+            "candidate_email": candidate_email,
+            "candidate_phone": candidate_phone,
+            "candidate_linkedin": candidate_linkedin,
+            "candidate_github": candidate_github,
+            "candidate_experience": candidate_experience,
+            "candidate_internships": candidate_internships,
+            "candidate_education": candidate_education,
+            "candidate_projects": candidate_projects,
+            "semantic_score": semantic_score,
+            "skill_score": skill_score,
+            "experience_score": experience_score,
+            "education_score": education_score,
+            "projects_score": projects_score,
+            "similarity_score": similarity_score,
+            "doc_similarity_score": doc_similarity_score,
+        }
+
     async def execute(self, arg: Any) -> Any:
         is_context = isinstance(arg, AnalysisContext)
         event = arg.event if is_context else arg
@@ -337,78 +515,23 @@ class ScoringStage(PipelineStage):
 
             raw_text = matching_event.skills.extraction.raw_text
             jd_skills = matching_event.skills.jd_skills_names
-
-            # Extract candidate metadata details
-            output.candidate_name = extract_name(raw_text)
-            output.candidate_email = extract_email(raw_text)
-            output.candidate_phone = extract_phone(raw_text)
-            output.candidate_linkedin = extract_linkedin(raw_text)
-            output.candidate_github = extract_github(raw_text)
-            output.candidate_experience = extract_experience(raw_text)
-            output.candidate_internships = extract_relevant_internships(raw_text, jd_skills)
-            output.candidate_education = extract_education(raw_text)
-            output.candidate_projects = extract_projects(raw_text)
-
-            # Pull scores from matching event
-            output.semantic_score = matching_event.semantic_metadata_payload.get("semantic_score", 0.0)
-            output.skill_score = output.semantic_score
-
-            # 1. Experience Score (Max years from event threshold or default policy)
+            semantic_score = matching_event.semantic_metadata_payload.get("semantic_score", 0.0)
             max_exp = getattr(event, "max_experience_years", default_scoring_policy.max_experience_years)
-            effective_exp_years = output.candidate_experience + (output.candidate_internships * 0.5)
-            output.experience_score = min((effective_exp_years / max_exp) * 100, 100)
-
-            # 2. Education Score
-            education = output.candidate_education
-            if education == "PhD":
-                output.education_score = 100
-            elif education == "Master":
-                output.education_score = 80
-            elif education == "Bachelor":
-                output.education_score = 60
-            else:
-                output.education_score = 20
-
-            # 3. Projects Score (Target count from event threshold or default policy, capped at 100%)
             target_proj = getattr(event, "project_target_count", default_scoring_policy.project_target_count)
-            output.projects_score = min(100.0, (output.candidate_projects / target_proj) * 100)
 
-            # 4. Overall Similarity Score (Weights dynamically from resolved profile weights)
-            skills_w = weights.get("skills", 0.50)
-            experience_w = weights.get("experience", 0.25)
-            education_w = weights.get("education", 0.15)
-            projects_w = weights.get("projects", 0.10)
-
-            output.similarity_score = (
-                output.skill_score * skills_w +
-                output.experience_score * experience_w +
-                output.education_score * education_w +
-                output.projects_score * projects_w
+            scored = await run_in_threadpool(
+                self._score_sync,
+                raw_text,
+                jd_skills,
+                matching_event.matched_serialized,
+                semantic_score,
+                weights,
+                max_exp,
+                target_proj,
             )
-            output.similarity_score = round(output.similarity_score, 2)
 
-            # 5. TF-IDF Cosine Similarity for Document Similarity Component
-            try:
-                from sklearn.feature_extraction.text import TfidfVectorizer
-                from sklearn.metrics.pairwise import cosine_similarity
-
-                jd_text = " ".join(jd_skills)
-                cand_text = " ".join(matching_event.matched_serialized)
-
-                if jd_text.strip() and cand_text.strip():
-                    vectorizer = TfidfVectorizer(stop_words='english')
-                    tfidf_jd = vectorizer.fit_transform([jd_text])
-                    if len(vectorizer.vocabulary_) > 0:
-                        tfidf_cand = vectorizer.transform([cand_text])
-                        sim = float(cosine_similarity(tfidf_jd, tfidf_cand).flatten()[0]) * 100
-                        output.doc_similarity_score = round(sim, 2)
-                    else:
-                        output.doc_similarity_score = 0.0
-                else:
-                    output.doc_similarity_score = 0.0
-            except Exception as ex:
-                logger.error("Failed to compute TF-IDF similarity in stage: %s", ex)
-                output.doc_similarity_score = 0.0
+            for key, val in scored.items():
+                setattr(output, key, val)
 
         except Exception as e:
             logger.error("Scoring stage failed: %s", e)

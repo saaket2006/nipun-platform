@@ -1,6 +1,7 @@
 import logging
 from typing import Optional
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, Request
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session, joinedload, defer
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -76,21 +77,23 @@ async def process_candidate_resume(
 
     start_time = time.time()
     try:
-        # 1. Parse/Extract text from resume
-        raw_text = parse_document_text(content, filename)
+        # 1. Parse/Extract text from resume (offloaded to threadpool)
+        raw_text = await run_in_threadpool(parse_document_text, content, filename)
+        if not raw_text or not raw_text.strip():
+            raise ValueError("Extracted resume text is empty")
     except ValueError as e:
         logger.error("Resume extraction failed: %s", e)
         raise HTTPException(status_code=400, detail="Unable to extract text from the uploaded resume. Please ensure it is a valid PDF or DOCX file.")
 
     try:
-        # 2. Run screening using existing ATS service
-        resumes_data = [{"filename": filename, "content": content}]
+        # 2. Run screening using existing ATS service (pass pre-extracted raw_text to avoid double-parse)
+        resumes_data = [{"filename": filename, "content": content, "raw_text": raw_text}]
         results = await screen_resumes(job_description, resumes_data)
         
         elapsed_ms = int((time.time() - start_time) * 1000)
 
-        # Verify result exists
-        if not results.get("results"):
+        # Verify result exists and succeeded
+        if not results.get("results") or results["results"][0].get("status") == "error":
             raise HTTPException(status_code=400, detail="Parsing failed to generate valid results")
             
         candidate_result = results["results"][0]

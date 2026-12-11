@@ -166,7 +166,8 @@ async def process_resumes(
             resumes_data,
             db=db,
             profile_id=profile_id,
-            custom_scoring_config=validated_custom_config
+            custom_scoring_config=validated_custom_config,
+            include_recommendations=False,
         )
         
         # Save each parsed candidate resume and scan result
@@ -174,12 +175,25 @@ async def process_resumes(
         persist_stage = PersistenceStage(db)
 
         batch_args = []
+        skipped_files = list(results.get("skipped_files") or [])
         for cand in results.get("results", []):
             # Skip invalid/error files from saving
-            if cand.get("email") == "N/A" and cand.get("name") in ("Unsupported/Invalid File", "File Too Large (>5MB)"):
+            pipeline_ctx = cand.get("pipeline_context")
+            is_error_cand = (
+                cand.get("status") == "error"
+                or not pipeline_ctx
+                or (
+                    cand.get("email") == "N/A"
+                    and cand.get("name") in ("Unsupported/Invalid File", "File Too Large (>5MB)", "Unreadable File")
+                )
+            )
+            if is_error_cand:
+                if not any(s.get("filename") == cand.get("filename") for s in skipped_files):
+                    skipped_files.append({
+                        "filename": cand.get("filename", "unknown_file"),
+                        "error": cand.get("error") or cand.get("name") or "Processing Failed",
+                    })
                 continue
-                
-            pipeline_ctx = cand["pipeline_context"]
             
             batch_args.append({
                 "arg": pipeline_ctx,
@@ -279,7 +293,13 @@ async def process_resumes(
             if isinstance(cand.get("analysis_metadata"), dict):
                 cand["analysis_metadata"] = {k: v for k, v in cand["analysis_metadata"].items() if k != "recommendations"}
             
+        if skipped_files:
+            results["skipped_files"] = skipped_files
+
         return results
+    except HTTPException:
+        db.rollback()
+        raise
     except ValueError as e:
         db.rollback()
         logger.warning("Recruiter screening validation error: %s", e)

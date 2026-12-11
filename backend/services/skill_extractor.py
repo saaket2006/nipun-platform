@@ -45,7 +45,7 @@ def extract_raw_skill_strings(text: str) -> List[str]:
     """
     Extracts key skills and technical terms as raw strings using a robust hybrid approach.
     """
-    doc = nlp(text)
+    doc = nlp.make_doc(text)
     skills = set()
     text_lower = text.lower()
     
