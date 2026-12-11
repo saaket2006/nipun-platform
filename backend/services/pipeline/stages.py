@@ -22,7 +22,14 @@ from backend.services.semantic.scorer import SemanticScorer
 from backend.services.metadata_builder import build_analysis_metadata
 from backend.services.policy.scoring_policy import default_scoring_policy
 from backend.services.policy.scoring_profile_policy import default_scoring_profile_policy
-from backend.models.models import Resume, ScanResult, ScoringProfile
+from backend.models.models import (
+    Resume,
+    ScanResult,
+    ScoringProfile,
+    JobDescription,
+    JobDescriptionSnapshot,
+    compute_jd_content_hash,
+)
 from backend.models.enums import ResumeStatus
 
 from backend.services.pipeline.context import AnalysisContext
@@ -663,6 +670,54 @@ class PersistenceStage(PipelineStage):
     def __init__(self, db: Session):
         self.db = db
 
+    def _resolve_snapshot_id(
+        self,
+        job_description_id: Optional[int],
+        job_description_snapshot_id: Optional[int] = None,
+        jd_text_override: Optional[str] = None,
+    ) -> Optional[int]:
+        """Resolves or creates an immutable JobDescriptionSnapshot for a scan."""
+        if job_description_snapshot_id is not None:
+            return job_description_snapshot_id
+        if job_description_id is None:
+            return None
+
+        jd = self.db.query(JobDescription).filter(JobDescription.id == job_description_id).first()
+        if not jd:
+            return None
+
+        effective_desc = jd_text_override.strip() if isinstance(jd_text_override, str) and jd_text_override.strip() else jd.description
+        content_hash = compute_jd_content_hash(effective_desc)
+
+        existing_snap = (
+            self.db.query(JobDescriptionSnapshot)
+            .filter(
+                JobDescriptionSnapshot.job_description_id == jd.id,
+                JobDescriptionSnapshot.content_hash == content_hash,
+                JobDescriptionSnapshot.title == jd.title,
+                JobDescriptionSnapshot.subtitle == jd.subtitle,
+                JobDescriptionSnapshot.company == jd.company,
+                JobDescriptionSnapshot.optional_notes == jd.optional_notes,
+            )
+            .first()
+        )
+        if existing_snap:
+            return existing_snap.id
+
+        snap = JobDescriptionSnapshot(
+            job_description_id=jd.id,
+            owner_id=jd.owner_id,
+            title=jd.title,
+            subtitle=jd.subtitle,
+            description=effective_desc,
+            company=jd.company,
+            optional_notes=jd.optional_notes,
+            content_hash=content_hash,
+        )
+        self.db.add(snap)
+        self.db.flush()
+        return snap.id
+
 
     def execute_batch(self, args_list: list, **common_kwargs) -> list:
         """Batch executes persistence for multiple items, optimizing N+1 database queries."""
@@ -696,6 +751,8 @@ class PersistenceStage(PipelineStage):
                 label = merged_kwargs.get("label")
                 label_source = merged_kwargs.get("label_source", "SYSTEM")
                 job_description_id = merged_kwargs.get("job_description_id")
+                job_description_snapshot_id = merged_kwargs.get("job_description_snapshot_id")
+                jd_text_override = merged_kwargs.get("jd_text_override")
                 ats_score = merged_kwargs.get("ats_score", 0.0)
                 elapsed_ms = merged_kwargs.get("elapsed_ms", 0)
 
@@ -723,6 +780,8 @@ class PersistenceStage(PipelineStage):
                     "resume": resume,
                     "meta": meta,
                     "job_description_id": job_description_id,
+                    "job_description_snapshot_id": job_description_snapshot_id,
+                    "jd_text_override": jd_text_override,
                     "ats_score": ats_score,
                     "output": output
                 })
@@ -742,6 +801,22 @@ class PersistenceStage(PipelineStage):
             self.db.add_all(resumes_to_add)
             self.db.flush()
 
+            # Resolve snapshots (cached per batch key to avoid redundant queries)
+            snapshot_cache: Dict[tuple, Optional[int]] = {}
+            for item in valid_items:
+                cache_key = (
+                    item["job_description_id"],
+                    item["job_description_snapshot_id"],
+                    item["jd_text_override"],
+                )
+                if cache_key not in snapshot_cache:
+                    snapshot_cache[cache_key] = self._resolve_snapshot_id(
+                        item["job_description_id"],
+                        item["job_description_snapshot_id"],
+                        item["jd_text_override"],
+                    )
+                item["resolved_snapshot_id"] = snapshot_cache[cache_key]
+
             # Batch insert ScanResults
             scan_results_to_add = []
             for item in valid_items:
@@ -749,6 +824,7 @@ class PersistenceStage(PipelineStage):
                 scan_result = ScanResult(
                     resume_id=resume.id,
                     job_description_id=item["job_description_id"],
+                    job_description_snapshot_id=item["resolved_snapshot_id"],
                     ats_score=item["ats_score"],
                     analysis_metadata=item["meta"]
                 )
@@ -770,7 +846,6 @@ class PersistenceStage(PipelineStage):
 
             logger.info("Pipeline batch persisted %d Resumes and ScanResults successfully", len(valid_items))
         except Exception as e:
-            self.db.rollback()
             logger.error("Batch persistence failed: %s", e)
             for item in valid_items:
                 output = item["output"]
@@ -806,6 +881,8 @@ class PersistenceStage(PipelineStage):
             label = kwargs.get("label")
             label_source = kwargs.get("label_source", "SYSTEM")
             job_description_id = kwargs.get("job_description_id")
+            job_description_snapshot_id = kwargs.get("job_description_snapshot_id")
+            jd_text_override = kwargs.get("jd_text_override")
             ats_score = kwargs.get("ats_score", 0.0)
             elapsed_ms = kwargs.get("elapsed_ms", 0)
 
@@ -835,10 +912,17 @@ class PersistenceStage(PipelineStage):
             self.db.add(resume)
             self.db.flush()  # get resume.id
 
+            resolved_snapshot_id = self._resolve_snapshot_id(
+                job_description_id,
+                job_description_snapshot_id,
+                jd_text_override,
+            )
+
             # Save ScanResult model
             scan_result = ScanResult(
                 resume_id=resume.id,
                 job_description_id=job_description_id,
+                job_description_snapshot_id=resolved_snapshot_id,
                 ats_score=ats_score,
                 analysis_metadata=meta
             )
@@ -853,7 +937,6 @@ class PersistenceStage(PipelineStage):
 
             logger.info("Pipeline persisted Resume ID %d and ScanResult ID %d successfully", resume.id, scan_result.id)
         except Exception as e:
-            self.db.rollback()
             logger.error("Persistence stage failed: %s", e)
             output.status = "error"
             output.error_message = f"Database persistence failed: {str(e)}"

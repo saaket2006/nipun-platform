@@ -4,7 +4,18 @@ from alembic import context
 
 # Import settings, database variables and SQLAlchemy models
 from backend.database.database import Base, DATABASE_URL
-from backend.models.models import User, Resume, JobDescription, ScanResult, RecruiterProfile, CandidateProfile
+from backend.models.models import (
+    User,
+    Resume,
+    JobDescription,
+    JobDescriptionSnapshot,
+    ScanResult,
+    RecruiterProfile,
+    CandidateProfile,
+    ScoringProfile,
+    PasswordResetToken,
+    ScreeningTask,
+)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

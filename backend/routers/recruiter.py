@@ -2,7 +2,7 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request, D
 from typing import List, Optional
 import logging
 import datetime
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 from sqlalchemy import func
 
 from backend.services.screening_service import screen_resumes
@@ -10,7 +10,16 @@ from backend.services.document_service import read_upload_bounded, FileTooLargeE
 from backend.limiter import limiter
 from backend.dependencies.auth_deps import require_recruiter
 from backend.database.database import get_db
-from backend.models.models import User, JobDescription, Resume, ScanResult, RecruiterProfile, ScreeningTask
+from backend.models.models import (
+    User,
+    JobDescription,
+    JobDescriptionSnapshot,
+    Resume,
+    ScanResult,
+    RecruiterProfile,
+    ScreeningTask,
+    compute_jd_content_hash,
+)
 from backend.models.enums import CompanyType
 from backend.schemas.schemas import (
     RecruiterProfileUpdate,
@@ -94,12 +103,13 @@ async def process_resumes(
             raise HTTPException(status_code=400, detail="Job description text is required when no jd_id is provided")
         jd_text = job_description
         clean_text = job_description.strip()
+        jd_hash = compute_jd_content_hash(clean_text)
 
         # 1. Check if an active library JD already exists with the exact same description
         existing_library_jd = db.query(JobDescription).filter(
             JobDescription.owner_id == current_user.id,
             JobDescription.is_archived == False,
-            JobDescription.description == clean_text
+            (JobDescription.content_hash == jd_hash) | (JobDescription.description == clean_text)
         ).first()
 
         if existing_library_jd:
@@ -109,7 +119,7 @@ async def process_resumes(
             existing_adhoc_jd = db.query(JobDescription).filter(
                 JobDescription.owner_id == current_user.id,
                 JobDescription.is_archived == True,
-                JobDescription.description == clean_text
+                (JobDescription.content_hash == jd_hash) | (JobDescription.description == clean_text)
             ).first()
 
             if existing_adhoc_jd:
@@ -120,6 +130,7 @@ async def process_resumes(
                     owner_id=current_user.id,
                     title=clean_text[:50] + ("..." if len(clean_text) > 50 else ""),
                     description=clean_text,
+                    content_hash=jd_hash,
                     is_archived=True
                 )
                 db.add(jd_model)
@@ -178,6 +189,7 @@ async def process_resumes(
                     "label": None,
                     "label_source": "SYSTEM",
                     "job_description_id": jd_model.id,
+                    "jd_text_override": clean_text if (jd_id and job_description and job_description.strip()) else None,
                     "ats_score": cand["similarity_score"],
                     "elapsed_ms": 0
                 }
@@ -313,33 +325,25 @@ def list_job_descriptions(
 ):
     """
     Retrieves all job descriptions created by the recruiter.
-    Deduplicates identical descriptions and self-heals preexisting duplicates by archiving them.
+    Deduplicates identical descriptions in the read response without mutating database state.
     """
     query = db.query(JobDescription).filter(JobDescription.owner_id == current_user.id)
     if not include_archived:
         query = query.filter(JobDescription.is_archived == False)
     jds = query.order_by(JobDescription.created_at.desc()).all()
 
-    seen_descriptions = set()
+    seen_hashes = set()
     unique_jds = []
-    has_duplicates = False
 
     for j in jds:
         norm_desc = (j.description or "").strip()
-        if norm_desc and norm_desc in seen_descriptions:
-            if not j.is_archived:
-                j.is_archived = True
-                has_duplicates = True
+        jd_hash = getattr(j, "content_hash", None)
+        dedup_key = jd_hash if isinstance(jd_hash, str) and jd_hash else (compute_jd_content_hash(norm_desc) if norm_desc else None)
+        if dedup_key and dedup_key in seen_hashes:
             continue
-        if norm_desc:
-            seen_descriptions.add(norm_desc)
+        if dedup_key:
+            seen_hashes.add(dedup_key)
         unique_jds.append(j)
-
-    if has_duplicates:
-        try:
-            db.commit()
-        except Exception:
-            db.rollback()
 
     return [
         {
@@ -387,15 +391,17 @@ def create_job_description(
     clean_sub = subtitle if isinstance(subtitle, str) else None
     clean_comp = company if isinstance(company, str) else None
     clean_notes = optional_notes if isinstance(optional_notes, str) else None
+    jd_hash = compute_jd_content_hash(clean_desc)
 
     # 1. If an active library JD already exists with the same description, update and return it
     existing_active = db.query(JobDescription).filter(
         JobDescription.owner_id == current_user.id,
         JobDescription.is_archived == False,
-        JobDescription.description == clean_desc
+        (JobDescription.content_hash == jd_hash) | (JobDescription.description == clean_desc)
     ).first()
     if existing_active:
         existing_active.title = clean_title
+        existing_active.content_hash = jd_hash
         if clean_sub is not None:
             existing_active.subtitle = clean_sub
         if clean_comp is not None:
@@ -415,11 +421,12 @@ def create_job_description(
     existing_adhoc = db.query(JobDescription).filter(
         JobDescription.owner_id == current_user.id,
         JobDescription.is_archived == True,
-        JobDescription.description == clean_desc
+        (JobDescription.content_hash == jd_hash) | (JobDescription.description == clean_desc)
     ).first()
     if existing_adhoc:
         existing_adhoc.is_archived = False
         existing_adhoc.title = clean_title
+        existing_adhoc.content_hash = jd_hash
         if clean_sub is not None:
             existing_adhoc.subtitle = clean_sub
         if clean_comp is not None:
@@ -443,6 +450,7 @@ def create_job_description(
         description=clean_desc,
         company=clean_comp,
         optional_notes=clean_notes,
+        content_hash=jd_hash,
         is_archived=False,
         created_at=datetime.datetime.utcnow(),
         updated_at=datetime.datetime.utcnow()
@@ -491,11 +499,25 @@ def update_job_description(
     jd = db.query(JobDescription).filter(JobDescription.id == jd_id, JobDescription.owner_id == current_user.id).first()
     if not jd:
         raise HTTPException(status_code=404, detail="Job description not found")
-        
+
+    jd_hash = compute_jd_content_hash(clean_desc)
+    duplicate_active = db.query(JobDescription).filter(
+        JobDescription.owner_id == current_user.id,
+        JobDescription.id != jd_id,
+        JobDescription.is_archived == False,
+        (JobDescription.content_hash == jd_hash) | (JobDescription.description == clean_desc)
+    ).first()
+    if duplicate_active:
+        raise HTTPException(
+            status_code=409,
+            detail="Another active job description in your library already has the same content"
+        )
+
     jd.title = clean_title
     if clean_sub is not None:
         jd.subtitle = clean_sub
     jd.description = clean_desc
+    jd.content_hash = jd_hash
     if clean_comp is not None:
         jd.company = clean_comp
     if clean_notes is not None:
@@ -508,6 +530,45 @@ def update_job_description(
         "id": jd.id,
         "title": jd.title,
         "name": jd.title
+    }
+
+
+@router.post("/jobs/{jd_id}/restore")
+def restore_job_description(
+    jd_id: int,
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db)
+):
+    """
+    Restores an archived job description back to the active library.
+    """
+    jd = db.query(JobDescription).filter(JobDescription.id == jd_id, JobDescription.owner_id == current_user.id).first()
+    if not jd:
+        raise HTTPException(status_code=404, detail="Job description not found")
+
+    jd_hash = jd.content_hash or compute_jd_content_hash(jd.description)
+    duplicate_active = db.query(JobDescription).filter(
+        JobDescription.owner_id == current_user.id,
+        JobDescription.id != jd_id,
+        JobDescription.is_archived == False,
+        (JobDescription.content_hash == jd_hash) | (JobDescription.description == (jd.description or "").strip())
+    ).first()
+    if duplicate_active:
+        raise HTTPException(
+            status_code=409,
+            detail="An active job description with the same content already exists in your library"
+        )
+
+    jd.is_archived = False
+    jd.updated_at = datetime.datetime.utcnow()
+    db.commit()
+    db.refresh(jd)
+    return {
+        "message": "Job description restored to library successfully",
+        "id": jd.id,
+        "title": jd.title,
+        "name": jd.title,
+        "is_archived": jd.is_archived
     }
 
 @router.delete("/jobs/{jd_id}")
@@ -534,7 +595,7 @@ def delete_job_description(
     db: Session = Depends(get_db)
 ):
     """
-    Permanently deletes a job description and its scan results.
+    Permanently deletes a job description from the library while preserving historical scan results and snapshots.
     """
     jd = db.query(JobDescription).filter(JobDescription.id == jd_id, JobDescription.owner_id == current_user.id).first()
     if not jd:
@@ -542,7 +603,7 @@ def delete_job_description(
         
     db.delete(jd)
     db.commit()
-    return {"message": "Job description and all associated results deleted permanently"}
+    return {"message": "Job description deleted permanently; historical scan results preserved"}
 
 # ==========================================
 # Dashboard & Recruiter Stats Route
@@ -560,11 +621,11 @@ def get_recruiter_stats(
     
     from sqlalchemy import func
     
-    # 1. Calculate aggregates directly in the database
+    # 1. Calculate aggregates directly in the database (via JobDescriptionSnapshot to preserve deleted JD history)
     stats = db.query(
         func.count(ScanResult.id),
         func.avg(ScanResult.ats_score)
-    ).join(JobDescription).filter(JobDescription.owner_id == current_user.id).first()
+    ).join(JobDescriptionSnapshot).filter(JobDescriptionSnapshot.owner_id == current_user.id).first()
 
     total_candidates = stats[0] or 0
     avg_score = round(stats[1], 1) if stats[1] is not None else 0.0
@@ -575,12 +636,13 @@ def get_recruiter_stats(
     education_counts = {}
     missing_skills_counts = {}
     matched_skills_counts = {}
-    improvement_counts = {}
     
-    # 2. Fetch only the required JSON data for intelligence stats
-    metadata_records = db.query(ScanResult.analysis_metadata).join(
-        JobDescription
-    ).filter(JobDescription.owner_id == current_user.id).all()
+    # 2. Fetch only the required JSON column for intelligence stats when scans exist
+    metadata_records = []
+    if total_candidates > 0:
+        metadata_records = db.query(ScanResult.analysis_metadata).join(
+            JobDescriptionSnapshot
+        ).filter(JobDescriptionSnapshot.owner_id == current_user.id).all()
 
     for row in metadata_records:
         meta = row[0] or {}
@@ -700,6 +762,8 @@ def update_recruiter_profile(
 
 @router.get("/history", response_model=List[ScreeningTaskSummaryResponse])
 def get_screening_history(
+    limit: int = 50,
+    offset: int = 0,
     current_user: User = Depends(require_recruiter),
     db: Session = Depends(get_db)
 ):
@@ -707,10 +771,25 @@ def get_screening_history(
     Retrieves the screening history runs for the authenticated recruiter,
     ordered by most recent first.
     """
-    tasks = db.query(ScreeningTask).filter(
-        ScreeningTask.recruiter_id == current_user.id
-    ).order_by(ScreeningTask.created_at.desc()).all()
-    
+    safe_limit = max(1, min(limit, 200))
+    safe_offset = max(0, offset)
+    tasks = (
+        db.query(ScreeningTask)
+        .options(
+            load_only(
+                ScreeningTask.id,
+                ScreeningTask.role,
+                ScreeningTask.resume_count,
+                ScreeningTask.created_at,
+            )
+        )
+        .filter(ScreeningTask.recruiter_id == current_user.id)
+        .order_by(ScreeningTask.created_at.desc())
+        .offset(safe_offset)
+        .limit(safe_limit)
+        .all()
+    )
+
     return tasks
 
 

@@ -99,16 +99,22 @@ app.include_router(recruiter.router, prefix="/api")
 app.include_router(onboarding.router, prefix="/api")
 
 
+from sqlalchemy.orm import Session, joinedload
+from backend.database.database import get_db
+
+
 # Profile Endpoint (retrieves full nested profile details for dashboards)
 @app.get("/api/profile", response_model=UserProfileResponse)
-def get_profile(current_user: User = Depends(get_current_user)):
+def get_profile(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Retrieves the full profile details of the authenticated user."""
     logger.info("Profile retrieval requested for user: %s", current_user.email)
-    return current_user
-
-
-from sqlalchemy.orm import Session
-from backend.database.database import get_db
+    user = (
+        db.query(User)
+        .options(joinedload(User.recruiter_profile), joinedload(User.candidate_profile))
+        .filter(User.id == current_user.id)
+        .first()
+    )
+    return user or current_user
 
 
 # Legacy Route for 100% backward compatibility

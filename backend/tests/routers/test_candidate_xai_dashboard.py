@@ -332,3 +332,58 @@ def test_candidate_job_description_title_non_truncation_and_legacy_healing(clien
         assert healed_detail["job_description"]["title"] == long_title
         assert not healed_detail["job_description"]["title"].endswith("...")
 
+
+def test_candidate_jd_deduplication_and_snapshot_immutability(client, candidate_a, db_session):
+    """
+    Verify candidate /process deduplicates identical JDs per owner and links immutable JobDescriptionSnapshot,
+    so editing or deleting the JobDescription does not alter historical resume details.
+    """
+    from backend.models.models import JobDescriptionSnapshot
+
+    jd_text = "Staff Platform Engineer\n\nBuild resilient distributed systems with Python and Kubernetes."
+    resume_bytes = b"%PDF-1.4 Fake PDF Content"
+
+    with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify, \
+         patch("backend.routers.candidate.parse_document_text", return_value="Python Kubernetes Docker"), \
+         patch("backend.services.pipeline.stages.extract_text", return_value="Python Kubernetes Docker"):
+
+        mock_verify.return_value = {"uid": candidate_a.firebase_uid, "email": candidate_a.email}
+
+        r1 = client.post(
+            "/api/candidate/process",
+            headers={"Authorization": "Bearer valid_token"},
+            data={"job_description": jd_text, "label": "Run 1"},
+            files={"resume": ("r1.pdf", io.BytesIO(resume_bytes), "application/pdf")},
+        )
+        assert r1.status_code == 200, r1.text
+        resume_id_1 = r1.json()["results"][0]["resume_id"]
+
+        r2 = client.post(
+            "/api/candidate/process",
+            headers={"Authorization": "Bearer valid_token"},
+            data={"job_description": f"  {jd_text}  ", "label": "Run 2"},
+            files={"resume": ("r2.pdf", io.BytesIO(resume_bytes), "application/pdf")},
+        )
+        assert r2.status_code == 200, r2.text
+        assert r2.json()["results"][0]["version"] == 2
+
+        # Only 1 JobDescription and 1 JobDescriptionSnapshot should exist for this owner + content
+        jds = db_session.query(JobDescription).filter(JobDescription.owner_id == candidate_a.id).all()
+        snaps = db_session.query(JobDescriptionSnapshot).filter(JobDescriptionSnapshot.owner_id == candidate_a.id).all()
+        assert len(jds) == 1
+        assert len(snaps) == 1
+
+        # Mutate and then delete the library JobDescription
+        jds[0].title = "Mutated Title"
+        jds[0].description = "Mutated Description"
+        db_session.commit()
+        db_session.delete(jds[0])
+        db_session.commit()
+
+        # Historical scan details must still return original immutable snapshot
+        detail_res = client.get(f"/api/candidate/resumes/{resume_id_1}", headers={"Authorization": "Bearer valid_token"})
+        assert detail_res.status_code == 200
+        detail = detail_res.json()
+        assert detail["job_description"]["title"] == "Staff Platform Engineer"
+        assert detail["job_description"]["description"] == jd_text
+

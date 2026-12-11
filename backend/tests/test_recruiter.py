@@ -197,12 +197,11 @@ def test_list_job_descriptions_deduplication():
 
     results = list_job_descriptions(current_user=mock_user, db=mock_db)
 
-    # Should only return 1 unique JD
+    # Should only return 1 unique JD, and GET must remain strictly read-only (no DB mutation/commit)
     assert len(results) == 1
     assert results[0]["id"] == 1
-    # Older duplicate should be marked archived
-    assert jd2.is_archived is True
-    mock_db.commit.assert_called_once()
+    assert jd2.is_archived is False
+    mock_db.commit.assert_not_called()
 
 
 from backend.routers.recruiter import get_screening_history, get_screening_task_detail
@@ -230,8 +229,11 @@ def test_get_screening_history_ordered():
 
     mock_query = MagicMock()
     mock_db.query.return_value = mock_query
+    mock_query.options.return_value = mock_query
     mock_query.filter.return_value = mock_query
     mock_query.order_by.return_value = mock_query
+    mock_query.offset.return_value = mock_query
+    mock_query.limit.return_value = mock_query
     mock_query.all.return_value = [t1, t2]
 
     results = get_screening_history(current_user=mock_user, db=mock_db)
@@ -367,7 +369,7 @@ def test_update_job_description_success():
     existing.title = "Old Title"
     existing.description = "Old JD text"
 
-    mock_db.query.return_value.filter.return_value.first.return_value = existing
+    mock_db.query.return_value.filter.return_value.first.side_effect = [existing, None]
 
     result = update_job_description(
         jd_id=10,
@@ -449,7 +451,7 @@ def test_archive_job_description_success():
     existing = MagicMock(spec=JobDescription)
     existing.id = 15
     existing.is_archived = False
-    mock_db.query.return_value.filter.return_value.first.return_value = existing
+    mock_db.query.return_value.filter.return_value.first.side_effect = [existing, None]
 
     result = archive_job_description(jd_id=15, current_user=mock_user, db=mock_db)
 
@@ -580,7 +582,7 @@ def test_update_job_description_with_name_parameter():
     existing.title = "Junior DevOps"
     existing.description = "Old description"
 
-    mock_db.query.return_value.filter.return_value.first.return_value = existing
+    mock_db.query.return_value.filter.return_value.first.side_effect = [existing, None]
 
     result = update_job_description(
         jd_id=25,
@@ -850,6 +852,7 @@ def test_candidate_resume_details_preserves_recommendations():
     mock_scan = MagicMock(spec=ScanResult)
     mock_scan.ats_score = 82.0
     mock_scan.job_description = None
+    mock_scan.job_description_snapshot = None
     mock_scan.analysis_metadata = {
         "candidate": {"name": "Candidate User", "email": "candidate@example.com"},
         "recommendations": {
@@ -860,7 +863,7 @@ def test_candidate_resume_details_preserves_recommendations():
     }
     mock_resume.scan_results = [mock_scan]
 
-    mock_db.query.return_value.filter.return_value.first.return_value = mock_resume
+    mock_db.query.return_value.options.return_value.filter.return_value.first.return_value = mock_resume
 
     cand_result = get_candidate_resume_details(resume_id=12, current_user=mock_user, db=mock_db)
 
@@ -869,5 +872,113 @@ def test_candidate_resume_details_preserves_recommendations():
     assert cand_result["recommendations"] is not None
     assert len(cand_result["recommendations"]["list"]) == 1
     assert cand_result["recommendations"]["list"][0]["title"] == "Highlight Professional Experience"
+
+
+def test_update_job_description_duplicate_returns_409():
+    """Verify editing a JD to match another active JD of the same owner returns 409."""
+    mock_db = MagicMock(spec=Session)
+    mock_user = MagicMock(spec=User)
+    mock_user.id = 1
+
+    jd_target = MagicMock(spec=JobDescription)
+    jd_target.id = 10
+    jd_other = MagicMock(spec=JobDescription)
+    jd_other.id = 20
+
+    mock_query = MagicMock()
+    mock_db.query.return_value = mock_query
+    mock_query.filter.return_value = mock_query
+    mock_query.first.side_effect = [jd_target, jd_other]
+
+    with pytest.raises(HTTPException) as exc_info:
+        update_job_description(
+            jd_id=10,
+            title="Duplicate Role",
+            description="Same description text",
+            current_user=mock_user,
+            db=mock_db,
+        )
+    assert exc_info.value.status_code == 409
+    mock_db.commit.assert_not_called()
+
+
+def test_restore_job_description_success():
+    """Verify POST /jobs/{jd_id}/restore unarchives a JD when no active duplicate exists."""
+    from backend.routers.recruiter import restore_job_description
+
+    mock_db = MagicMock(spec=Session)
+    mock_user = MagicMock(spec=User)
+    mock_user.id = 1
+
+    jd = MagicMock(spec=JobDescription)
+    jd.id = 5
+    jd.title = "Archived Role"
+    jd.description = "Unique archived description"
+    jd.content_hash = None
+    jd.is_archived = True
+
+    mock_query = MagicMock()
+    mock_db.query.return_value = mock_query
+    mock_query.filter.return_value = mock_query
+    mock_query.first.side_effect = [jd, None]
+
+    res = restore_job_description(jd_id=5, current_user=mock_user, db=mock_db)
+    assert res["id"] == 5
+    assert res["is_archived"] is False
+    assert jd.is_archived is False
+    mock_db.commit.assert_called_once()
+
+
+def test_delete_job_description_preserves_scan_results_and_snapshots(db_session):
+    """Verify hard-deleting a JobDescription sets FKs to NULL without deleting ScanResult or Snapshot."""
+    from backend.routers.recruiter import delete_job_description
+    from backend.models.models import JobDescriptionSnapshot, Resume, ScanResult
+    from backend.models.enums import UserRole, ResumeStatus
+
+    recruiter = User(email="rec_del@example.com", role=UserRole.RECRUITER, profile_completed=True)
+    db_session.add(recruiter)
+    db_session.flush()
+
+    jd = JobDescription(owner_id=recruiter.id, title="Original Title", description="Original JD Body")
+    db_session.add(jd)
+    db_session.flush()
+
+    snap = JobDescriptionSnapshot(
+        job_description_id=jd.id,
+        owner_id=recruiter.id,
+        title=jd.title,
+        description=jd.description,
+        content_hash=jd.content_hash,
+    )
+    db_session.add(snap)
+    db_session.flush()
+
+    resume = Resume(candidate_id=None, version=1, extracted_text="Resume text", status=ResumeStatus.ACTIVE)
+    db_session.add(resume)
+    db_session.flush()
+
+    scan = ScanResult(
+        resume_id=resume.id,
+        job_description_id=jd.id,
+        job_description_snapshot_id=snap.id,
+        ats_score=88.5,
+        analysis_metadata={},
+    )
+    db_session.add(scan)
+    db_session.commit()
+
+    res = delete_job_description(jd_id=jd.id, current_user=recruiter, db=db_session)
+    assert "preserved" in res["message"].lower()
+
+    db_session.expire_all()
+    assert db_session.query(JobDescription).filter(JobDescription.id == jd.id).first() is None
+    persisted_scan = db_session.query(ScanResult).filter(ScanResult.id == scan.id).first()
+    assert persisted_scan is not None
+    assert persisted_scan.job_description_id is None
+    assert persisted_scan.job_description_snapshot_id == snap.id
+    persisted_snap = db_session.query(JobDescriptionSnapshot).filter(JobDescriptionSnapshot.id == snap.id).first()
+    assert persisted_snap is not None
+    assert persisted_snap.title == "Original Title"
+    assert persisted_snap.description == "Original JD Body"
 
 

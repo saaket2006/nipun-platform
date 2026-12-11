@@ -1,13 +1,23 @@
 import logging
 from typing import Optional
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, Request
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, defer
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 from backend.config import settings
 from backend.limiter import limiter
 from backend.dependencies.auth_deps import require_candidate
 from backend.database.database import get_db
-from backend.models.models import User, Resume, JobDescription, ScanResult, CandidateProfile
+from backend.models.models import (
+    User,
+    Resume,
+    JobDescription,
+    JobDescriptionSnapshot,
+    ScanResult,
+    CandidateProfile,
+    compute_jd_content_hash,
+)
 from backend.models.enums import ResumeStatus
 from backend.services.document_service import (
     extract_text as parse_document_text,
@@ -85,14 +95,21 @@ async def process_candidate_resume(
             
         candidate_result = results["results"][0]
 
-        # Determine version
-        profile = db.query(CandidateProfile).filter(CandidateProfile.user_id == current_user.id).first()
+        # Determine version atomically
+        profile = (
+            db.query(CandidateProfile)
+            .filter(CandidateProfile.user_id == current_user.id)
+            .with_for_update()
+            .first()
+        )
         if profile:
             profile.resume_version_counter += 1
+            db.flush()
             version = profile.resume_version_counter
         else:
             # Fallback if profile doesn't exist
-            version = 1
+            max_ver = db.query(func.max(Resume.version)).filter(Resume.candidate_id == current_user.id).scalar()
+            version = (max_ver or 0) + 1
 
         # Default label if not provided
         if not label or not label.strip():
@@ -102,35 +119,61 @@ async def process_candidate_resume(
             label_val = label.strip()
             label_source_val = "USER"
 
-        # 3. Create database records
-        # Derive a clean, readable title from the job description (up to 250 chars)
+        # 3. Create or reuse JobDescription (deduplicated per owner via content_hash / stripped description)
         jd_clean = job_description.strip()
-        lines = [l.strip() for l in jd_clean.splitlines() if l.strip()]
-        first_line = lines[0] if lines else "Target Job Description"
-        derived_title = first_line[:247] + "..." if len(first_line) > 250 else first_line
-
-        # Save Job Description
-        jd_model = JobDescription(
-            owner_id=current_user.id,
-            title=derived_title,
-            description=job_description
+        jd_hash = compute_jd_content_hash(jd_clean)
+        jd_model = (
+            db.query(JobDescription)
+            .filter(
+                JobDescription.owner_id == current_user.id,
+                (JobDescription.content_hash == jd_hash)
+                | (JobDescription.description == jd_clean)
+                | (JobDescription.description == job_description),
+            )
+            .first()
         )
-        db.add(jd_model)
-        db.flush()
+        if not jd_model:
+            lines = [l.strip() for l in jd_clean.splitlines() if l.strip()]
+            first_line = lines[0] if lines else "Target Job Description"
+            derived_title = first_line[:247] + "..." if len(first_line) > 250 else first_line
+
+            jd_model = JobDescription(
+                owner_id=current_user.id,
+                title=derived_title,
+                description=jd_clean,
+                content_hash=jd_hash,
+            )
+            db.add(jd_model)
+            db.flush()
 
         from backend.services.pipeline import PersistenceStage
-        
+
         persist_stage = PersistenceStage(db)
-        persistence_result = persist_stage.execute(
-            candidate_result["pipeline_context"],
-            candidate_id=current_user.id,
-            version=version,
-            label=label_val,
-            label_source=label_source_val,
-            job_description_id=jd_model.id,
-            ats_score=candidate_result["similarity_score"],
-            elapsed_ms=elapsed_ms
-        )
+        persistence_result = None
+        for attempt in range(3):
+            try:
+                with db.begin_nested():
+                    persistence_result = persist_stage.execute(
+                        candidate_result["pipeline_context"],
+                        candidate_id=current_user.id,
+                        version=version,
+                        label=label_val,
+                        label_source=label_source_val,
+                        job_description_id=jd_model.id,
+                        ats_score=candidate_result["similarity_score"],
+                        elapsed_ms=elapsed_ms
+                    )
+                break
+            except IntegrityError:
+                if attempt == 2:
+                    raise
+                max_ver = db.query(func.max(Resume.version)).filter(Resume.candidate_id == current_user.id).scalar()
+                version = (max_ver or 0) + 1
+                if profile:
+                    profile.resume_version_counter = max(profile.resume_version_counter, version)
+                    db.flush()
+                if label_source_val == "SYSTEM":
+                    label_val = f"Version {version}"
         
         if persistence_result.status != "success":
             logger.error("Candidate persistence failed: %s", persistence_result.error_message)
@@ -186,7 +229,11 @@ def get_candidate_resumes(
     logger.info("Candidate resumes list requested for user: %s", current_user.email)
     resumes = (
         db.query(Resume)
-        .options(joinedload(Resume.scan_results).joinedload(ScanResult.job_description))
+        .options(
+            defer(Resume.extracted_text),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description_snapshot),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description),
+        )
         .filter(Resume.candidate_id == current_user.id, Resume.status == ResumeStatus.ACTIVE)
         .order_by(Resume.version.desc())
         .all()
@@ -202,9 +249,10 @@ def get_candidate_resumes(
             scan = r.scan_results[0]
             score = scan.ats_score
             meta = scan.analysis_metadata or {}
-            if scan.job_description:
-                jd_title = scan.job_description.title
-                jd_summary = scan.job_description.description[:100] + ("..." if len(scan.job_description.description) > 100 else "")
+            jd_source = scan.job_description_snapshot or scan.job_description
+            if jd_source:
+                jd_title = jd_source.title
+                jd_summary = jd_source.description[:100] + ("..." if len(jd_source.description) > 100 else "")
         response_data.append({
             "id": r.id,
             "version": r.version,
@@ -235,6 +283,10 @@ def get_candidate_resume_details(
     logger.info("Candidate resume details requested for resume ID %d, user: %s", resume_id, current_user.email)
     resume = (
         db.query(Resume)
+        .options(
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description_snapshot),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description),
+        )
         .filter(Resume.id == resume_id, Resume.candidate_id == current_user.id, Resume.status == ResumeStatus.ACTIVE)
         .first()
     )
@@ -250,8 +302,9 @@ def get_candidate_resume_details(
     score_categories = meta.get("score", {}).get("categories", {})
     skills_info = meta.get("skills", {})
 
-    raw_jd_title = scan.job_description.title if scan and scan.job_description else ""
-    raw_jd_desc = scan.job_description.description if scan and scan.job_description else ""
+    jd_source = (scan.job_description_snapshot or scan.job_description) if scan else None
+    raw_jd_title = jd_source.title if jd_source else ""
+    raw_jd_desc = jd_source.description if jd_source else ""
 
     # Heal legacy truncated titles (e.g., old entries truncated to 50 chars + "...")
     if raw_jd_title and raw_jd_title.endswith("...") and raw_jd_desc:
@@ -394,6 +447,7 @@ def update_recommendation_status(
     # 1. Fetch the resume and verify candidate ownership
     resume = (
         db.query(Resume)
+        .options(joinedload(Resume.scan_results))
         .filter(Resume.id == resume_id, Resume.candidate_id == current_user.id, Resume.status == ResumeStatus.ACTIVE)
         .first()
     )
