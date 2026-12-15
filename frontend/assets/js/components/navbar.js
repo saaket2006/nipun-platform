@@ -1,7 +1,5 @@
 import * as state from '../state.js';
-import { clearRecruiterWorkspaceState } from '../pages/recruiter.js';
-import { clearCandidateWorkspaceState } from '../pages/candidate.js';
-import { auth, signOut } from '../firebase-init.js?v=5';
+import { auth, signOut } from '../firebase-init.js';
 import { handleRouting } from '../router.js';
 import { ROLES, ROUTES } from '../constants.js';
 import { initSidebar } from './sidebar.js';
@@ -116,29 +114,29 @@ export function initNavbar(clearCandidateStateCallback) {
     }
 
     // Recruiter workspace sign out link
+    const logoutRecruiter = async () => {
+        const { clearRecruiterWorkspaceState } = await import('../pages/recruiter.js');
+        handleLogout(clearRecruiterWorkspaceState);
+    };
     if (recSignOutBtn) {
-        recSignOutBtn.addEventListener('click', () => {
-            handleLogout(clearRecruiterWorkspaceState);
-        });
+        recSignOutBtn.addEventListener('click', logoutRecruiter);
     }
     const recMobileSignOutBtn = document.getElementById('rec-mobile-sign-out-btn');
     if (recMobileSignOutBtn) {
-        recMobileSignOutBtn.addEventListener('click', () => {
-            handleLogout(clearRecruiterWorkspaceState);
-        });
+        recMobileSignOutBtn.addEventListener('click', logoutRecruiter);
     }
 
     // Candidate workspace sign out link
+    const logoutCandidate = async () => {
+        const { clearCandidateWorkspaceState } = await import('../pages/candidate.js');
+        handleLogout(clearCandidateWorkspaceState);
+    };
     if (candSignOutBtn) {
-        candSignOutBtn.addEventListener('click', () => {
-            handleLogout(clearCandidateWorkspaceState);
-        });
+        candSignOutBtn.addEventListener('click', logoutCandidate);
     }
     const candMobileSignOutBtn = document.getElementById('cand-mobile-sign-out-btn');
     if (candMobileSignOutBtn) {
-        candMobileSignOutBtn.addEventListener('click', () => {
-            handleLogout(clearCandidateWorkspaceState);
-        });
+        candMobileSignOutBtn.addEventListener('click', logoutCandidate);
     }
 
     // Sidebar Logo and Landing Logo navigation

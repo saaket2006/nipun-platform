@@ -13,7 +13,7 @@ import {
     confirmPasswordReset,
     reload
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import { firebaseConfig } from "../../firebase-config.js?v=5";
+import { firebaseConfig } from "../../firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);

@@ -2,7 +2,7 @@ import * as api from './api.js';
 import * as state from './state.js';
 import { ROLES } from './constants.js';
 import { handleRouting } from './router.js';
-import { auth, signOut, sendEmailVerification, reload, onAuthStateChanged } from './firebase-init.js?v=5';
+import { auth, signOut, sendEmailVerification, reload, onAuthStateChanged } from './firebase-init.js';
 
 let resendCooldownTimer = null;
 let resendSecondsRemaining = 0;
@@ -92,14 +92,11 @@ export function showEmailVerificationModal(user) {
 
             try {
                 if (auth.currentUser) {
-                    console.log("[AUTH] Verification check started");
                     await reload(auth.currentUser);
-                    console.log(`[AUTH] user.reload complete, emailVerified=${auth.currentUser.emailVerified}`);
                     if (auth.currentUser.emailVerified) {
                         btnSpan.textContent = "Verified! Redirecting...";
                         const freshToken = await auth.currentUser.getIdToken(true);
                         state.setToken(freshToken);
-                        console.log("[AUTH] Token refreshed with verified email claim. Hiding modal and checking status.");
                         hideEmailVerificationModal();
                         await checkAuthStatus();
                         return;
@@ -205,13 +202,10 @@ async function _doCheckAuthStatus() {
     const isRecruiterPage = pathname.includes('recruiter');
     const isCandidatePage = pathname.includes('candidate');
 
-    console.log(`[GUARD] checkAuthStatus on ${pathname} (authenticated=${!!fbUser})`);
-
     // 1. Unauthenticated User Check
     if (!fbUser) {
         hideEmailVerificationModal();
         if (!isLandingPage) {
-            console.log("[GUARD] Unauthenticated on protected route -> redirecting to index.html#/login");
             isNavigating = true;
             window.location.replace('index.html#/login');
         } else {
@@ -234,14 +228,12 @@ async function _doCheckAuthStatus() {
         // Attempt a server reload to ensure local IndexedDB cache is not lagging behind verified status
         try {
             await reload(fbUser);
-            console.log(`[GUARD] Pre-verification check reload: emailVerified=${fbUser.emailVerified}`);
         } catch (reloadErr) {
             console.warn("[GUARD] Verification reload check error:", reloadErr);
         }
     }
 
     if (isPasswordProvider && !fbUser.emailVerified) {
-        console.log("[GUARD] User email not verified yet -> routing to verification modal");
         if (!isLandingPage) {
             isNavigating = true;
             window.location.replace('index.html');
@@ -258,7 +250,6 @@ async function _doCheckAuthStatus() {
         const user = await api.getMe();
         state.setUser(user);
         state.setOnboardingStatus(user.profile_completed);
-        console.log(`[GUARD] /me resolved: role=${user.role}, profile_completed=${user.profile_completed}`);
 
         // Immediately update topbar display name across views
         const resolvedName = user?.display_name || (user?.email ? user.email.split('@')[0] : '');
@@ -269,7 +260,6 @@ async function _doCheckAuthStatus() {
 
         if (user.profile_completed === false) {
             if (!isOnboardingPage) {
-                console.log("[GUARD] Profile incomplete -> navigating to onboarding.html");
                 isNavigating = true;
                 window.location.replace('onboarding.html');
             } else {
@@ -281,7 +271,6 @@ async function _doCheckAuthStatus() {
 
         if (user.role === ROLES.RECRUITER) {
             if (!isRecruiterPage) {
-                console.log("[GUARD] Recruiter role verified -> navigating to recruiter.html");
                 isNavigating = true;
                 window.location.replace('recruiter.html');
             } else {
@@ -292,7 +281,6 @@ async function _doCheckAuthStatus() {
             }
         } else if (user.role === ROLES.CANDIDATE) {
             if (!isCandidatePage) {
-                console.log("[GUARD] Candidate role verified -> navigating to candidate.html");
                 isNavigating = true;
                 window.location.replace('candidate.html');
             } else {
@@ -328,7 +316,6 @@ export function initAuthListener() {
     authListenerAttached = true;
 
     onAuthStateChanged(auth, async (fbUser) => {
-        console.log(`[AUTH] onAuthStateChanged: ${fbUser ? `uid=${fbUser.uid}, emailVerified=${fbUser.emailVerified}` : 'unauthenticated'}`);
         if (fbUser) {
             try {
                 const token = await fbUser.getIdToken();

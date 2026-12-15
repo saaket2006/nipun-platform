@@ -1,16 +1,16 @@
-# Graph Report - swarm-perf-ci-docs-0e2c7a82  (2026-12-11)
+# Graph Report - nipun-platform  (2026-12-15)
 
 ## Corpus Check
-- 152 files · ~252,048 words
+- 154 files · ~253,301 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1643 nodes · 3521 edges · 123 communities (95 shown, 28 thin omitted)
-- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 366 edges (avg confidence: 0.53)
+- 1658 nodes · 3606 edges · 109 communities (88 shown, 21 thin omitted)
+- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 365 edges (avg confidence: 0.53)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4bd5878a`
+- Built from commit: `88a5457d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,11 +19,11 @@
 - test_estimator.py
 - .generate_explanations
 - Skill
-- compute_jd_content_hash
+- initializeRecruiterDashboard
 - login.js
 - candidate.js
 - gsap.min.js
-- recruiter.py
+- candidate.py
 - tests/test_info_extractor.py
 - ScrollTrigger.min.js
 - UserRole
@@ -31,7 +31,7 @@
 - api.js
 - test_password_reset.py
 - build_score_components
-- r
+- s
 - recruiter.js
 - Tween
 - devDependencies
@@ -48,14 +48,14 @@
 - test_profile_editing.py
 - Oa
 - bf
-- firebase-init.js
+- seed_default_profiles
 - User
 - Landing Index HTML
 - Nipun AI Resume Screener & Ranking System — High-Level Architecture
 - loadingOverlay.js
 - Q
 - r
-- navbar.js
+- constants.js
 - validate_skill_name
 - zd
 - firebase-config.example.js
@@ -64,11 +64,10 @@
 - AI Resume Screener Overview
 - test_profile_and_task_details_refinement.py
 - Python Dependencies
-- Session
-- update_job_description
+- test_candidate_xai_modal_scrolling
+- test_analysis_history_newest_indicator_is_green_dot
 - test_firebase_auth.py
-- get_screening_task_detail
-- auth.py
+- routers/test_auth.py
 - backend/tests/test_recruiter.py
 - xai/builder.py
 - test_candidate_dashboard_refinement.py
@@ -77,10 +76,8 @@
 - test_frontend_assets.py
 - test_xai_and_dropzone_refinement.py
 - test_formatter.py
-- test_live_schema_verification_job_descriptions
 - generate_experience_evidence
 - legacy_process_resumes
-- onboarding.js
 - Chapter: Semantic Matching Evaluation & Knowledge Base Verification
 - test_candidate_patch_rejects_forbidden_fields
 - test_auth_modal_regression.py
@@ -88,22 +85,13 @@
 - test_career_timeline_role_grouping_logic
 - test_gemini_explainer.py
 - setup_candidate_mock
-- test_analysis_history_expandable_job_description
 - xe
-- test_analysis_history_latest_version_badge_structure
 - test_career_timeline_no_speculative_or_invented_claims
 - test_candidate_xai_no_ai_provider_or_model_branding
-- test_candidate_loading_states_centering_and_dimensions
 - state.js
-- process_resumes
-- test_candidate_header_no_stale_analysis_snapshot_label
-- test_candidate_empty_states_centering_and_width
 - test_close_modal_uses_history_replace_state
 - test_remediation.py
 - test_modal_max_width_increased_to_820
-- test_modal_max_height_is_90vh
-- test_candidate_xai_no_summary_detailed_toggle
-- test_career_node_version_legibility
 - test_career_node_circle_legibility
 - test_router_guards_dashboard_reinit_when_already_rendered
 - test_career_node_date_legibility
@@ -111,23 +99,21 @@
 - test_render_timeline_list_jd_presentation_and_escaping
 - test_career_timeline_clean_starter_state_for_single_version
 - test_recommendations_consistent_severity_labels_and_wrapping
-- test_history_cards_short_jd_preview_and_accessible_delete_icon
 - test_snapshot_jd_collapsed_by_default_and_toggles_without_api_call
 - K
-- archive_job_description
 - test_confirm_password.py
 
 ## God Nodes (most connected - your core abstractions)
-1. `User` - 74 edges
-2. `UserRole` - 54 edges
+1. `User` - 80 edges
+2. `UserRole` - 55 edges
 3. `CompanyType` - 44 edges
 4. `PipelineStage` - 35 edges
-5. `AnalysisContext` - 33 edges
-6. `request()` - 32 edges
-7. `PersistenceStage` - 31 edges
-8. `JobDescription` - 30 edges
-9. `ScoringProfileResolutionStage` - 30 edges
-10. `ResumeStatus` - 29 edges
+5. `JobDescription` - 33 edges
+6. `AnalysisContext` - 33 edges
+7. `PersistenceStage` - 33 edges
+8. `request()` - 32 edges
+9. `Resume` - 31 edges
+10. `ResumeStatus` - 30 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `test_actual_authenticated_request_cors_headers_on_localhost_3000()` --indirect_call--> `get_current_user()`  [INFERRED]
@@ -144,11 +130,11 @@
 ## Import Cycles
 - None detected.
 
-## Communities (123 total, 28 thin omitted)
+## Communities (109 total, 21 thin omitted)
 
 ### Community 0 - "stages.py"
 Cohesion: 0.07
-Nodes (74): ResumeStatus, JobDescription, JobDescriptionSnapshot, Resume, ScanResult, ScoringProfile, AnalysisContext, Any (+66 more)
+Nodes (78): ResumeStatus, JobDescription, JobDescriptionSnapshot, Resume, ScanResult, ScoringProfile, AnalysisContext, Any (+70 more)
 
 ### Community 1 - "test_estimator.py"
 Cohesion: 0.05
@@ -162,37 +148,37 @@ Nodes (10): Any, Helper to construct a dict representation of StructuredExplanat
 Cohesion: 0.06
 Nodes (43): get_weight(), Returns the matching weight for the given match type., MatchReason, MatchResult, BaseModel, Universal domain object representing a semantic match between a required skill…, Evaluates relationship type, confidence, and matches between two Skill objects.…, resolve_relationship() (+35 more)
 
-### Community 4 - "compute_jd_content_hash"
-Cohesion: 0.22
-Nodes (9): compute_jd_content_hash(), _populate_jd_content_hash(), Computes a deterministic SHA-256 hex digest of a stripped job description., post, Restores an archived job description back to the active library., restore_job_description(), Verify POST /jobs/{jd_id}/restore unarchives a JD when no active duplicate…, test_restore_job_description_success() (+1 more)
+### Community 4 - "initializeRecruiterDashboard"
+Cohesion: 0.19
+Nodes (12): populateCandidateProfileUI(), populateRecruiterProfileUI(), updateStatisticCard(), initializeCandidateProfile(), showCandidateProfileFeedback(), initializeRecruiterDashboard(), initializeRecruiterProfile(), showRecruiterProfileFeedback() (+4 more)
 
 ### Community 5 - "login.js"
-Cohesion: 0.23
-Nodes (20): checkAuthStatus(), _doCheckAuthStatus(), hideEmailVerificationModal(), initAuthListener(), showEmailVerificationModal(), waitForAuthState(), auth, initializeLoginPage() (+12 more)
+Cohesion: 0.17
+Nodes (23): checkAuthStatus(), _doCheckAuthStatus(), hideEmailVerificationModal(), initAuthListener(), showEmailVerificationModal(), waitForAuthState(), app, auth (+15 more)
 
 ### Community 6 - "candidate.js"
-Cohesion: 0.12
-Nodes (30): getCandidateDetailRowHTML(), getCandidateRowHTML(), getRecruiterCandidateCardHTML(), getEmptyStateHTML(), closeCandidateAnalysisModal(), closeCandidateCompareModal(), formatScoreDelta(), initCandidatePage() (+22 more)
+Cohesion: 0.16
+Nodes (17): clearCandidateWorkspaceState(), closeCandidateAnalysisModal(), closeCandidateCompareModal(), formatScoreDelta(), initCandidatePage(), initCompareModalEvents(), isDuplicateJobDescription(), normalizeJobDescriptionText() (+9 more)
 
 ### Community 7 - "gsap.min.js"
-Cohesion: 0.07
-Nodes (10): ee(), Jd(), Kd(), Ld(), ma(), Md(), na(), Od() (+2 more)
+Cohesion: 0.06
+Nodes (14): Ec(), ee(), Fc(), Jd(), Kd(), Ld(), ma(), Md() (+6 more)
 
-### Community 8 - "recruiter.py"
-Cohesion: 0.10
-Nodes (26): Run migrations in 'offline' mode., Run migrations in 'online' mode., run_migrations_offline(), run_migrations_online(), api_route, check_db_connection(), get_db(), Tests connection to the configured database on demand (e.g. startup or health… (+18 more)
+### Community 8 - "candidate.py"
+Cohesion: 0.07
+Nodes (40): Run migrations in 'offline' mode., Run migrations in 'online' mode., run_migrations_offline(), run_migrations_online(), api_route, check_db_connection(), get_db(), Tests connection to the configured database on demand (e.g. startup or health… (+32 more)
 
 ### Community 9 - "tests/test_info_extractor.py"
 Cohesion: 0.06
-Nodes (52): extract_education(), extract_email(), extract_experience(), extract_github(), extract_linkedin(), extract_name(), extract_phone(), extract_projects() (+44 more)
+Nodes (53): extract_education(), extract_email(), extract_experience(), extract_github(), extract_linkedin(), extract_name(), extract_phone(), extract_projects() (+45 more)
 
 ### Community 10 - "ScrollTrigger.min.js"
 Cohesion: 0.07
 Nodes (4): dc(), Ha(), Ia(), ob()
 
 ### Community 11 - "UserRole"
-Cohesion: 0.06
-Nodes (89): create_access_token(), Generates a secure JSON Web Token., CompanyType, UserRole, forgot_password(), google_login(), GoogleLoginRequest, login() (+81 more)
+Cohesion: 0.08
+Nodes (67): create_access_token(), Generates a secure JSON Web Token., CompanyType, UserRole, forgot_password(), get_me(), google_login(), GoogleLoginRequest (+59 more)
 
 ### Community 12 - "test_layout_consistency.py"
 Cohesion: 0.15
@@ -200,7 +186,7 @@ Nodes (15): Verify .rec-main-wrapper is centered with margin-inline: auto and ha
 
 ### Community 13 - "api.js"
 Cohesion: 0.11
-Nodes (35): archiveJob(), compareCandidateResumes(), createJob(), deleteCandidateResume(), deleteJob(), _executeRequest(), forgotPassword(), getCandidateResumeDetails() (+27 more)
+Nodes (36): archiveJob(), compareCandidateResumes(), createJob(), deleteCandidateResume(), deleteJob(), _executeRequest(), forgotPassword(), getCandidateResumeDetails() (+28 more)
 
 ### Community 14 - "test_password_reset.py"
 Cohesion: 0.08
@@ -210,17 +196,17 @@ Nodes (28): Verifies a plain text password against the hashed version using bcry
 Cohesion: 0.22
 Nodes (8): build_score_components(), Any, Builds the structured ScoreComponent list using the candidate's scored…, generate_skills_evidence(), Any, Generates Evidence objects for each MatchResult in semantic skill matching., Reproduces the exact candidate scenario reported by the user: - Education: 60%…, TestUserScenarioScoringComponents
 
-### Community 16 - "r"
-Cohesion: 0.12
-Nodes (20): _a(), ac(), Bo(), db(), eb(), ga(), gb(), hb() (+12 more)
+### Community 16 - "s"
+Cohesion: 0.13
+Nodes (22): renderCandidateAnalysisResults(), renderRecommendations(), renderXaiContent(), _a(), ac(), Bo(), db(), eb() (+14 more)
 
 ### Community 17 - "recruiter.js"
-Cohesion: 0.14
-Nodes (26): toggleButtonLoading(), populateRecruiterProfileUI(), updateStatisticCard(), applyJdSelection(), autoBalanceActiveWeights(), getCustomScoringPayload(), getSelectedProfileWeights(), hasUnsavedJdChanges() (+18 more)
+Cohesion: 0.12
+Nodes (35): getCandidateDetailRowHTML(), getCandidateRowHTML(), getRecruiterCandidateCardHTML(), getEmptyStateHTML(), toggleButtonLoading(), applyJdSelection(), autoBalanceActiveWeights(), clearRecruiterWorkspaceState() (+27 more)
 
 ### Community 18 - "Tween"
-Cohesion: 0.15
-Nodes (17): _assertThisInitialized(), Ec(), Fc(), gc(), ka(), qa(), t(), tb() (+9 more)
+Cohesion: 0.17
+Nodes (16): _assertThisInitialized(), gc(), ka(), qa(), t(), tb(), Timeline(), Tween() (+8 more)
 
 ### Community 19 - "devDependencies"
 Cohesion: 0.18
@@ -232,7 +218,7 @@ Nodes (10): Verify auth.css suppresses Microsoft Edge & IE native password revea
 
 ### Community 21 - "test_screening_xai_refinement.py"
 Cohesion: 0.10
-Nodes (21): fixture, Verify #rec-drop-zone has centered content wrapper, icon badge, primary &…, Verify dropzone content group (icon, primary text, helper) is visually and…, Verify quick view modal displays consolidated overall score, skills overview,…, Verify dropzone CSS enforces centered group alignment, min-height, hover/drag…, Verify dropzone drag events, file input, and collapsed state transition., Verify recruiter.html quick view modal structure supports the refined…, renderXaiContent must NOT render summary/detailed toggle buttons (.xai-level-… (+13 more)
+Nodes (22): test_browser_recruiter_archived_jd_controls(), fixture, Verify #rec-drop-zone has centered content wrapper, icon badge, primary &…, Verify dropzone content group (icon, primary text, helper) is visually and…, Verify quick view modal displays consolidated overall score, skills overview,…, Verify dropzone CSS enforces centered group alignment, min-height, hover/drag…, Verify dropzone drag events, file input, and collapsed state transition., Verify recruiter.html quick view modal structure supports the refined… (+14 more)
 
 ### Community 22 - "_d"
 Cohesion: 0.25
@@ -267,8 +253,8 @@ Cohesion: 0.29
 Nodes (7): Ab(), Bb(), cb(), Context(), Ew(), fb(), zb()
 
 ### Community 30 - "test_profile_editing.py"
-Cohesion: 0.04
-Nodes (57): get_password_hash(), Hashes a plain text password using bcrypt., CandidateProfile, candidate_a(), candidate_b(), disable_rate_limiting(), fixture, Temporarily disables SlowAPI rate limiting for unit tests. (+49 more)
+Cohesion: 0.05
+Nodes (39): candidate_user(), disable_rate_limiting(), fixture, Temporarily disables SlowAPI rate limiting for unit tests., Candidate partial update changes only provided field, preserving others., Recruiter can update display_name., Recruiter can update company_name, company_type, and hiring_domain., Recruiter partial update changes only provided field, preserving others. (+31 more)
 
 ### Community 31 - "Oa"
 Cohesion: 0.53
@@ -278,13 +264,13 @@ Nodes (6): Bb(), Ja(), Ka(), La(), Oa(), z()
 Cohesion: 0.22
 Nodes (10): bf(), cf(), df(), ef(), kf(), lf(), M(), mf() (+2 more)
 
-### Community 33 - "firebase-init.js"
-Cohesion: 0.40
-Nodes (3): app, googleProvider, firebaseConfig
+### Community 33 - "seed_default_profiles"
+Cohesion: 0.29
+Nodes (6): Startup event handler: verify database connectivity and seed default profiles., startup_event(), Session, Checks if scoring profiles exist in the database; if not, seeds missing default…, seed_default_profiles(), on_event
 
 ### Community 34 - "User"
-Cohesion: 0.10
-Nodes (19): Restricts route access to users registered with the CANDIDATE role in…, require_candidate(), User, get_onboarding_status(), get, post, Session, Returns the user's onboarding completion status and role. (+11 more)
+Cohesion: 0.08
+Nodes (30): User, candidate_status(), delete_candidate_resume(), get_candidate_resume_details(), get_candidate_resumes(), get_candidate_stats(), delete, get (+22 more)
 
 ### Community 35 - "Landing Index HTML"
 Cohesion: 0.40
@@ -303,12 +289,12 @@ Cohesion: 0.50
 Nodes (4): la(), Q(), Gb(), Hb()
 
 ### Community 39 - "r"
-Cohesion: 0.40
-Nodes (5): mc(), O(), P(), r(), wb()
+Cohesion: 0.50
+Nodes (4): mc(), O(), P(), r()
 
-### Community 48 - "navbar.js"
-Cohesion: 0.16
-Nodes (22): closeAuthModal(), initModals(), openAuthModal(), handleLogoNavigation(), handleLogout(), initNavbar(), collapseSidebar(), expandSidebar() (+14 more)
+### Community 48 - "constants.js"
+Cohesion: 0.13
+Nodes (27): closeAuthModal(), initModals(), openAuthModal(), handleLogoNavigation(), handleLogout(), initNavbar(), collapseSidebar(), expandSidebar() (+19 more)
 
 ### Community 49 - "validate_skill_name"
 Cohesion: 0.33
@@ -318,37 +304,25 @@ Nodes (9): Validates that a skill name contains reasonable characters and isn't 
 Cohesion: 0.14
 Nodes (17): Verify #btn-back-to-profile has compact secondary styling and does not stretch…, Verify Back to Profile button is compact, left-aligned, and does NOT stretch…, Verify screening task details loading state is centered horizontally and…, Verify profile layout has balanced proportions and history entries render…, Verify screening history empty state is clean, informative, and without…, Verify loading and error states use restrained editorial styling rather than…, Verify profile card padding and grid rules avoid excessive whitespace., Verify screening history section has content-driven layout and compact refresh… (+9 more)
 
-### Community 66 - "Session"
-Cohesion: 0.18
-Nodes (13): get_scoring_profiles(), get_screening_history(), list_job_descriptions(), get, limit, Session, Returns all configured and seeded scoring profiles., Retrieves all job descriptions created by the recruiter. Deduplicates identical… (+5 more)
-
-### Community 68 - "update_job_description"
-Cohesion: 0.20
-Nodes (10): put, Edits an existing job description in the recruiter's library. Accepts updated…, update_job_description(), Verify update_job_description correctly accepts 'name' instead of 'title'., Verify editing a JD to match another active JD of the same owner returns 409., test_update_job_description_duplicate_returns_409(), test_update_job_description_success(), test_update_job_description_unauthorized() (+2 more)
-
 ### Community 69 - "test_firebase_auth.py"
-Cohesion: 0.06
-Nodes (43): App, get_firebase_admin_app(), Any, Verifies a Firebase ID token using the Firebase Admin SDK. Extracts trusted…, Lazily initializes and returns the singleton Firebase Admin App. Supports: 1.…, verify_firebase_id_token(), get_current_user(), Session (+35 more)
+Cohesion: 0.05
+Nodes (47): App, get_firebase_admin_app(), Any, Verifies a Firebase ID token using the Firebase Admin SDK. Extracts trusted…, Lazily initializes and returns the singleton Firebase Admin App. Supports: 1.…, verify_firebase_id_token(), get_current_user(), Session (+39 more)
 
-### Community 71 - "get_screening_task_detail"
-Cohesion: 0.33
-Nodes (6): get_screening_task_detail(), Retrieves complete details for a specific screening task owned by the…, Verify get_screening_task_detail strips recommendations from candidate…, test_get_screening_task_detail_omits_candidate_recommendations(), test_get_screening_task_detail_owner_success(), test_get_screening_task_detail_unauthorized_or_missing()
-
-### Community 72 - "auth.py"
-Cohesion: 0.13
-Nodes (15): fetch_google_certs(), get_me(), get, Registers a new user inside the database with profile_completed = False and…, Retrieves the authenticated user's profile details., signup(), verify_firebase_token(), Dispatches a secure password reset email to the specified recipient. Security… (+7 more)
+### Community 72 - "routers/test_auth.py"
+Cohesion: 0.24
+Nodes (7): fetch_google_certs(), test_fetch_google_certs_error(), test_fetch_google_certs_success(), test_fetch_google_certs_timeout(), Verifies that after screening, stats and history return fresh authoritative…, test_candidate_dashboard_stats_and_history_lifecycle(), Exception
 
 ### Community 74 - "backend/tests/test_recruiter.py"
-Cohesion: 0.13
-Nodes (21): ScreeningTask, create_job_description(), Adds a new job description to the recruiter's library or promotes an ad-hoc JD.…, Verify that JobDescription.name is an active synonym for JobDescription.title., Verify that JobDescriptionResponse correctly maps both title and name from an…, Verify create_job_description correctly accepts 'name' instead of 'title'., Verify get_recruiter_stats returns empty top_recommended_improvements even if…, Verify get_candidate_resume_details still returns recommendations for candidate… (+13 more)
+Cohesion: 0.04
+Nodes (86): compute_jd_content_hash(), _populate_jd_content_hash(), Computes a deterministic SHA-256 hex digest of a stripped job description., archive_job_description(), create_job_description(), delete_job_description(), get_recruiter_stats(), get_scoring_profiles() (+78 more)
 
 ### Community 75 - "xai/builder.py"
 Cohesion: 0.28
 Nodes (11): generate_document_similarity_evidence(), generate_education_evidence(), Generates Evidence for overall text/vocabulary overlap (TF-IDF cosine)., Generates Evidence for candidate educational background., Evidence, ExplanationItem, BaseModel, ScoreComponent (+3 more)
 
 ### Community 76 - "test_candidate_dashboard_refinement.py"
-Cohesion: 0.18
-Nodes (10): Verify smooth scrolling and absence of scroll locking in quick-view-body., Responsive overrides for the modal at 860px and 480px must exist., Verify that 'NEWEST VERSION' text badge is replaced with an accessible green…, Verify that candidate.js removes redundant job description from title when…, Verify uniform alignment and styling for View Analysis and Delete buttons., test_analysis_history_action_buttons_alignment(), test_analysis_history_deduplicates_duplicate_jd(), test_analysis_history_newest_indicator_is_green_dot() (+2 more)
+Cohesion: 0.08
+Nodes (24): Verify handleCandidateRouting never injects 'Analysis Snapshot' into #cand-…, Verify History cards use a fixed JD preview without Show more/less toggle,…, Verify that latest version badge contains independent green dot and accessible…, Verify that Summary/Detailed toggle buttons and handler are completely removed., Verify that both dashboard and timeline loading containers are compact and…, Verify that empty states have centered icons and Analysis History uses full…, quick-view-card max-height must be 90vh., Responsive overrides for the modal at 860px and 480px must exist. (+16 more)
 
 ### Community 77 - "_run_jd_helper_in_node"
 Cohesion: 0.50
@@ -370,10 +344,6 @@ Nodes (11): Verify Quick View modal displays consolidated Skills Overview and NO
 Cohesion: 0.26
 Nodes (12): format_experience_explanation(), format_overall_explanation(), format_projects_explanation(), Returns (why_awarded, why_deducted) for Projects component., Returns (why_awarded, why_deducted) for Overall Score., Returns (why_awarded, why_deducted) for Experience component., test_format_dynamic_weights_and_thresholds(), test_format_overall_explanation_detailed() (+4 more)
 
-### Community 83 - "test_live_schema_verification_job_descriptions"
-Cohesion: 0.67
-Nodes (3): Inspects live database schema to verify the table and name/title column…, test_live_schema_verification_job_descriptions(), skipif
-
 ### Community 84 - "generate_experience_evidence"
 Cohesion: 0.27
 Nodes (11): effective_exp_title(), generate_experience_evidence(), generate_projects_evidence(), Generates Evidence for technical projects., Generates Evidence for candidate professional experience., test_generate_experience_evidence_entry_level(), test_generate_experience_evidence_junior(), test_generate_experience_evidence_no_internships() (+3 more)
@@ -381,10 +351,6 @@ Nodes (11): effective_exp_title(), generate_experience_evidence(), generate_proj
 ### Community 85 - "legacy_process_resumes"
 Cohesion: 0.18
 Nodes (11): get_profile(), legacy_process_resumes(), get, limit, post, Request, Session, UploadFile (+3 more)
-
-### Community 86 - "onboarding.js"
-Cohesion: 0.20
-Nodes (16): API_BASE, API_ENDPOINTS, CANDIDATE_STATUS_VALUES, COMPANY_TYPES, MESSAGES, ROLES, ROUTES, getStepsForRole() (+8 more)
 
 ### Community 87 - "Chapter: Semantic Matching Evaluation & Knowledge Base Verification"
 Cohesion: 0.07
@@ -403,36 +369,28 @@ Cohesion: 0.25
 Nodes (8): anyio_backend(), client(), db_session(), fixture, Create a new database session for a test., Create a test client using the test database., Creates a test user in the database., test_user()
 
 ### Community 92 - "test_gemini_explainer.py"
-Cohesion: 0.14
-Nodes (24): AsyncClient, _build_deterministic_fallback(), _call_gemini_content(), generate_grounded_xai_insights(), _get_shared_client(), Any, Makes HTTP request to Gemini API and parses JSON response., Safely extracts and parses JSON even if wrapped in markdown code fences or… (+16 more)
+Cohesion: 0.13
+Nodes (25): AsyncClient, _build_deterministic_fallback(), _call_gemini_content(), generate_grounded_xai_insights(), _get_shared_client(), Any, Makes HTTP request to Gemini API and parses JSON response., Safely extracts and parses JSON even if wrapped in markdown code fences or… (+17 more)
 
 ### Community 93 - "setup_candidate_mock"
-Cohesion: 0.29
-Nodes (7): Verify that multiple analyses for the same target role render target-role…, Verify that when only one version exists for a target role, exactly one…, Verify responsive 390px mobile behavior: stacked layout without clipping or…, setup_candidate_mock(), test_browser_candidate_dashboard_different_roles_compact_state(), test_browser_candidate_dashboard_mobile_390(), test_browser_candidate_dashboard_same_role_timeline()
+Cohesion: 0.25
+Nodes (8): Verify that multiple analyses for the same target role render target-role…, Verify that when only one version exists for a target role, exactly one…, Verify responsive 390px mobile behavior: stacked layout without clipping or…, setup_candidate_mock(), test_browser_candidate_dashboard_different_roles_compact_state(), test_browser_candidate_dashboard_mobile_390(), test_browser_candidate_dashboard_same_role_timeline(), test_browser_candidate_resume_comparison_modal()
 
 ### Community 95 - "xe"
 Cohesion: 0.50
 Nodes (4): Ud(), vd(), we(), xe()
 
 ### Community 100 - "state.js"
-Cohesion: 0.13
-Nodes (16): populateCandidateProfileUI(), initializeCandidateDashboard(), initializeCandidateProfile(), showCandidateProfileFeedback(), syncCompareControls(), initializeRecruiterDashboard(), getProfile(), getRecruiterStats() (+8 more)
-
-### Community 101 - "process_resumes"
-Cohesion: 0.20
-Nodes (12): process_resumes(), Request, UploadFile, Screens uploaded resume files against a job description. Enforces…, test_process_resumes_rejects_invalid_custom_scoring(), anyio, Verify corrupt/unreadable files in a batch are skipped cleanly without crashing…, Verify process_resumes response strips candidate recommendations from… (+4 more)
+Cohesion: 0.16
+Nodes (14): getStepsForRole(), hideObError(), initializeOnboardingPage, initOnboarding(), showObError(), showOnboardingWizard(), submitOnboarding(), updateOnboardingUI() (+6 more)
 
 ### Community 105 - "test_remediation.py"
-Cohesion: 0.06
-Nodes (42): extract_text(), extract_text_from_docx(), extract_text_from_pdf(), Extract text from a PDF file., Extract text from a DOCX file, including paragraphs and tables., Route to appropriate extractor based on extension., build_analysis_metadata(), Any (+34 more)
+Cohesion: 0.05
+Nodes (54): process_candidate_resume(), limit, post, Request, UploadFile, Evaluates a candidate's resume against a pasted job description using the…, extract_text(), extract_text_from_docx() (+46 more)
 
 ### Community 125 - "K"
 Cohesion: 0.40
 Nodes (5): A(), B(), F(), G(), K()
-
-### Community 134 - "archive_job_description"
-Cohesion: 0.29
-Nodes (7): archive_job_description(), delete_job_description(), delete, Soft-deletes (archives) a job description., Permanently deletes a job description from the library while preserving…, test_archive_job_description_success(), test_archive_job_description_unauthorized()
 
 ### Community 137 - "test_confirm_password.py"
 Cohesion: 0.13
@@ -441,17 +399,17 @@ Nodes (14): Verify index.html contains #signup-confirm-group and #signup-confirm
 ## Knowledge Gaps
 - **49 isolated node(s):** `inflightGetRequests`, `sidebarLinkIds`, `COMPANY_TYPES`, `CANDIDATE_STATUS_VALUES`, `app` (+44 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **21 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `User` connect `User` to `stages.py`, `test_estimator.py`, `Session`, `compute_jd_content_hash`, `test_firebase_auth.py`, `archive_job_description`, `get_screening_task_detail`, `recruiter.py`, `auth.py`, `backend/tests/test_recruiter.py`, `UserRole`, `process_resumes`, `update_job_description`, `test_password_reset.py`, `test_cors_configuration.py`, `legacy_process_resumes`, `test_user`, `test_profile_editing.py`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
-- **Why does `build_score_components()` connect `build_score_components` to `stages.py`, `Skill`, `xai/builder.py`, `test_formatter.py`, `generate_experience_evidence`, `_resolve_status`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Why does `User` connect `User` to `stages.py`, `test_estimator.py`, `test_firebase_auth.py`, `candidate.py`, `test_remediation.py`, `backend/tests/test_recruiter.py`, `UserRole`, `routers/test_auth.py`, `test_password_reset.py`, `test_cors_configuration.py`, `legacy_process_resumes`, `test_user`, `test_profile_editing.py`?**
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Why does `XaiEngine` connect `stages.py` to `.generate_explanations`, `Skill`, `xai/builder.py`, `test_xai_and_dropzone_refinement.py`, `test_formatter.py`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+- **Why does `s()` connect `s` to `bf`, `gsap.min.js`, `recruiter.js`, `Tween`, `_d`, `cb`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `User` (e.g. with `CompanyType` and `ResumeStatus`) actually correct?**
   _`User` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 38 inferred relationships involving `UserRole` (e.g. with `CandidateProfile` and `JobDescription`) actually correct?**

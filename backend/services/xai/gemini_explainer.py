@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import logging
 import httpx
@@ -30,7 +31,7 @@ def _get_shared_client() -> httpx.AsyncClient:
 
 def _wrap_untrusted(text: str, tag: str) -> str:
     """Wraps untrusted text in XML-style delimiters, neutralizing closing tags."""
-    safe = (text or "").replace(f"</{tag}>", f"[/{tag}]")
+    safe = re.sub(rf"</\s*{re.escape(tag)}\s*>", f"[/{tag}]", text or "", flags=re.IGNORECASE)
     return f"<{tag}>\n{safe}\n</{tag}>"
 
 
@@ -249,8 +250,8 @@ def _build_deterministic_fallback(candidate_dict: Dict[str, Any], reason: str) -
     """
     name = candidate_dict.get("name", "Candidate")
     score = candidate_dict.get("similarity_score", 0.0)
-    matched = candidate_dict.get("matched_skills", [])
-    missing = candidate_dict.get("missing_skills", [])
+    matched = candidate_dict.get("matched_skills") or []
+    missing = candidate_dict.get("missing_skills") or []
     exp = candidate_dict.get("experience", 0)
 
     # Grounded strengths based on verified keyword and experience matches

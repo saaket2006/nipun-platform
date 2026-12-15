@@ -1,7 +1,7 @@
 import * as state from '../state.js';
 import { checkAuthStatus } from '../auth.js';
 import { showError, hideError, validatePassword } from '../utils.js';
-import { auth, createUserWithEmailAndPassword, sendEmailVerification } from '../firebase-init.js?v=5';
+import { auth, createUserWithEmailAndPassword, sendEmailVerification } from '../firebase-init.js';
 
 let initialized = false;
 

@@ -145,6 +145,8 @@ async def _call_openai_api(prompt: str, api_key: str) -> List[dict]:
             text = choices[0]["message"]["content"].strip()
             if text.startswith("```json"):
                 text = text[7:]
+            elif text.startswith("```"):
+                text = text[3:]
             if text.endswith("```"):
                 text = text[:-3]
             return json.loads(text.strip())

@@ -350,7 +350,11 @@ def list_job_descriptions(
     query = db.query(JobDescription).filter(JobDescription.owner_id == current_user.id)
     if not include_archived:
         query = query.filter(JobDescription.is_archived == False)
-    jds = query.order_by(JobDescription.created_at.desc()).all()
+    jds = query.order_by(
+        JobDescription.is_archived.asc(),
+        JobDescription.created_at.desc(),
+        JobDescription.id.desc(),
+    ).all()
 
     seen_hashes = set()
     unique_jds = []

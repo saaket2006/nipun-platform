@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from backend.config import settings
 from backend.services.nlp_service import preprocess_text
@@ -1059,6 +1060,8 @@ class PersistenceStage(PipelineStage):
             output.recommendation.explanation.scoring.similarity_score = ats_score
 
             logger.info("Pipeline persisted Resume ID %d and ScanResult ID %d successfully", resume.id, scan_result.id)
+        except IntegrityError:
+            raise
         except Exception as e:
             logger.error("Persistence stage failed: %s", e)
             output.status = "error"

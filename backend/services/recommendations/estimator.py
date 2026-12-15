@@ -18,11 +18,15 @@ def estimate_missing_skill_gain(
     gain = effective_weight * skills_w * 100.0
     return round(gain, 1)
 
-def estimate_experience_gain(current_years: float, weights: Optional[Dict[str, float]] = None) -> float:
+def estimate_experience_gain(
+    current_years: float,
+    weights: Optional[Dict[str, float]] = None,
+    max_experience_years: Optional[int] = None,
+) -> float:
     """
     Calculates gain for increasing experience details up to maximum scoring threshold.
     """
-    max_yrs = default_scoring_policy.max_experience_years
+    max_yrs = max_experience_years or default_scoring_policy.max_experience_years
     if current_years >= max_yrs:
         return 0.0
     # Gain for showing 1 extra year of experience
@@ -47,11 +51,15 @@ def estimate_education_gain(current_education: str, weights: Optional[Dict[str, 
     else:
         return round(40.0 * edu_w, 1)  # Gain to Bachelor equivalent
 
-def estimate_project_gain(current_count: int, weights: Optional[Dict[str, float]] = None) -> float:
+def estimate_project_gain(
+    current_count: int,
+    weights: Optional[Dict[str, float]] = None,
+    project_target_count: Optional[int] = None,
+) -> float:
     """
     Calculates gain for adding one additional matching technical project.
     """
-    target = default_scoring_policy.project_target_count
+    target = project_target_count or default_scoring_policy.project_target_count
     if current_count >= target:
         return 0.0
     proj_w = weights.get("projects", default_scoring_policy.projects_weight) if weights else default_scoring_policy.projects_weight

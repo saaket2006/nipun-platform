@@ -2,7 +2,7 @@ import * as state from '../state.js';
 import { checkAuthStatus } from '../auth.js';
 import { showError, hideError, validatePassword } from '../utils.js';
 import { MESSAGES } from '../constants.js';
-import { initializeSignupPage } from './signup.js?v=35';
+import { initializeSignupPage } from './signup.js';
 import { 
     auth, 
     googleProvider, 
@@ -11,7 +11,7 @@ import {
     sendPasswordResetEmail,
     verifyPasswordResetCode,
     confirmPasswordReset 
-} from '../firebase-init.js?v=5';
+} from '../firebase-init.js';
 
 let initialized = false;
 

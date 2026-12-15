@@ -1,7 +1,7 @@
-import { ROUTES } from './constants.js?v=35';
-import * as state from './state.js?v=35';
-import { updateSidebarActiveLink } from './components/sidebar.js?v=35';
-import { openAuthModal } from './components/modal.js?v=35';
+import { ROUTES } from './constants.js';
+import * as state from './state.js';
+import { updateSidebarActiveLink } from './components/sidebar.js';
+import { openAuthModal } from './components/modal.js';
 
 /**
  * Handles recruiter workspace routing sub-views.
@@ -22,7 +22,7 @@ export async function handleRecruiterRouting(hash, params = null) {
         initializeRecruiterScreen,
         initializeRecruiterProfile,
         initializeRecruiterHistoryDetail,
-    } = await import('./pages/recruiter.js?v=35');
+    } = await import('./pages/recruiter.js');
 
     recViewDashboard.classList.add('hidden');
     recViewScreen.classList.add('hidden');
@@ -80,7 +80,7 @@ export async function handleCandidateRouting(hash, params = null) {
         initializeCandidateDashboard,
         initializeCandidateScreen,
         initializeCandidateProfile,
-    } = await import('./pages/candidate.js?v=35');
+    } = await import('./pages/candidate.js');
 
     candViewDashboard.classList.add('hidden');
     candViewScreen.classList.add('hidden');
@@ -187,7 +187,7 @@ export async function handleRouting(force = false) {
     const oobCode = params.get('oobCode') || params.get('code') || params.get('token') || '';
 
     if (mode === 'resetPassword' || route === ROUTES.RESET_PASSWORD || oobCode) {
-        const { showResetPasswordView } = await import('./pages/login.js?v=35');
+        const { showResetPasswordView } = await import('./pages/login.js');
         openAuthModal('reset-password', oobCode);
         showResetPasswordView(oobCode);
         return;
@@ -195,7 +195,7 @@ export async function handleRouting(force = false) {
 
     // 2. Forgot Password: #/forgot-password
     if (route === ROUTES.FORGOT_PASSWORD) {
-        const { showForgotPasswordView } = await import('./pages/login.js?v=35');
+        const { showForgotPasswordView } = await import('./pages/login.js');
         openAuthModal('forgot-password');
         showForgotPasswordView();
         return;

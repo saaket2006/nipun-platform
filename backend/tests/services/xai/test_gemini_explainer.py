@@ -168,8 +168,13 @@ async def test_gemini_all_models_fail_graceful_deterministic_fallback():
         assert len(result["skill_gaps"]) > 0
 
 
-def test_default_primary_model_is_25_flash_lite():
-    assert ORDERED_GEMINI_MODELS[0] == "gemini-2.5-flash-lite"
+def test_default_primary_model_is_25_flash_lite(monkeypatch):
+    import importlib
+    import backend.services.xai.gemini_explainer as ge
+
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    importlib.reload(ge)
+    assert ge.ORDERED_GEMINI_MODELS[0] == "gemini-2.5-flash-lite"
 
 
 @pytest.mark.anyio

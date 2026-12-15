@@ -136,7 +136,7 @@ class ComparisonComponentScore(BaseModel):
 class ResumeComparisonSummary(BaseModel):
     id: int
     version: int
-    label: str
+    label: Optional[str] = None
     original_filename: Optional[str] = None
     created_at: datetime
     ats_score: float

@@ -28,4 +28,4 @@ jobs:
           DEBUG: "true"
           RUN_LIVE_DB_TESTS: "0"
         run: |
-          pytest tests/test_frontend_assets.py tests/test_auth_modal_regression.py backend/tests/
+          pytest -k "not test_browser_" tests/ backend/tests/

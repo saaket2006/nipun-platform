@@ -15,6 +15,21 @@ let initialized = false;
 export function initCandidatePage() {
     if (initialized) return;
 
+    if (!document.body.dataset.recActionBound) {
+        document.body.dataset.recActionBound = 'true';
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('.rec-action-btn');
+            if (!btn) return;
+            e.stopPropagation();
+            const resumeId = Number(btn.dataset.resumeId);
+            const recId = btn.dataset.recId;
+            const action = btn.dataset.recAction;
+            if (resumeId && recId && action && typeof window.updateRecommendationStatus === 'function') {
+                window.updateRecommendationStatus(resumeId, recId, action);
+            }
+        });
+    }
+
     const candDropZone = document.getElementById('cand-drop-zone');
     const candResumesInput = document.getElementById('cand-resumes');
     const candResumesHeader = document.getElementById('cand-resumes-header');
@@ -698,7 +713,7 @@ function renderTimelineList(historyList) {
         `;
     }).join('');
 
-    if (!container.dataset.renameBound) {
+    if (container.dataset && !container.dataset.renameBound) {
         container.dataset.renameBound = 'true';
         container.addEventListener('click', (e) => {
             const btn = e.target.closest('.timeline-rename-btn');
@@ -1072,10 +1087,10 @@ export function renderRecommendations(recsData, resumeId = null) {
         if (resumeId && statusUpper === "ACTIVE") {
             html += `
                 <div style="display: flex; gap: 0.6rem; margin-top: 1rem; border-top: 1px solid var(--color-rule); padding-top: 1rem;">
-                    <button onclick="event.stopPropagation(); updateRecommendationStatus(${resumeId}, '${rec.id}', 'COMPLETED')" class="glow-btn" style="font-size: 0.8rem; padding: 0.4rem 0.85rem; background: var(--color-forest); border: none; color: #FFFFFF; cursor: pointer; border-radius: 6px; font-weight: 600;">
+                    <button type="button" class="glow-btn rec-action-btn" data-resume-id="${escapeHTML(resumeId)}" data-rec-id="${escapeHTML(rec.id)}" data-rec-action="COMPLETED" style="font-size: 0.8rem; padding: 0.4rem 0.85rem; background: var(--color-forest); border: none; color: #FFFFFF; cursor: pointer; border-radius: 6px; font-weight: 600;">
                         <span>✓ Mark Completed</span>
                     </button>
-                    <button onclick="event.stopPropagation(); updateRecommendationStatus(${resumeId}, '${rec.id}', 'DISMISSED')" class="glow-btn secondary" style="font-size: 0.8rem; padding: 0.4rem 0.85rem; border-color: var(--color-rule-2); color: var(--color-muted); cursor: pointer; border-radius: 6px;">
+                    <button type="button" class="glow-btn secondary rec-action-btn" data-resume-id="${escapeHTML(resumeId)}" data-rec-id="${escapeHTML(rec.id)}" data-rec-action="DISMISSED" style="font-size: 0.8rem; padding: 0.4rem 0.85rem; border-color: var(--color-rule-2); color: var(--color-muted); cursor: pointer; border-radius: 6px;">
                         <span>✕ Dismiss</span>
                     </button>
                 </div>

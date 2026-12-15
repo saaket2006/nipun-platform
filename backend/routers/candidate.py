@@ -64,7 +64,7 @@ async def process_candidate_resume(
     """
     logger.info("Candidate endpoint called by user: %s", current_user.email)
 
-    if not job_description:
+    if not job_description or not job_description.strip():
         raise HTTPException(status_code=400, detail="Job description is required")
         
     if not resume or not resume.filename:
@@ -347,7 +347,7 @@ def _build_comparison_summary(resume: Resume) -> tuple[ResumeComparisonSummary, 
     summary = ResumeComparisonSummary(
         id=resume.id,
         version=resume.version,
-        label=resume.label,
+        label=resume.label or f"Version {resume.version}",
         original_filename=resume.original_filename,
         created_at=resume.uploaded_at,
         ats_score=ats_score,

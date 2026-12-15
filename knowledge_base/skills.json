@@ -625,7 +625,7 @@
     "technology_family": "Systems Engineering"
   },
   {
-    "id": "c",
+    "id": "csharp",
     "canonical_name": "C#",
     "aliases": [
       "CSharp"
@@ -636,7 +636,7 @@
     "technology_family": "Backend Development"
   },
   {
-    "id": "c",
+    "id": "cpp",
     "canonical_name": "C++",
     "aliases": [
       "CPP"

@@ -1,8 +1,8 @@
-import { initAuthListener } from './auth.js?v=35';
-import { initRouter, handleRouting } from './router.js?v=35';
-import { initModals, openAuthModal } from './components/modal.js?v=35';
-import { initNavbar } from './components/navbar.js?v=35';
-import { initSidebar } from './components/sidebar.js?v=35';
+import { initAuthListener } from './auth.js';
+import { initRouter, handleRouting } from './router.js';
+import { initModals, openAuthModal } from './components/modal.js';
+import { initNavbar } from './components/navbar.js';
+import { initSidebar } from './components/sidebar.js';
 
 function onReady(fn) {
     if (document.readyState === 'loading') {
@@ -26,8 +26,8 @@ onReady(async () => {
     // Lazy-load and initialize route-specific modules only when needed
     if (isLandingPage) {
         const [{ initLoginPage }, { initSignupPage }] = await Promise.all([
-            import('./pages/login.js?v=35'),
-            import('./pages/signup.js?v=35'),
+            import('./pages/login.js'),
+            import('./pages/signup.js'),
         ]);
         initLoginPage();
         initSignupPage();
@@ -52,18 +52,18 @@ onReady(async () => {
             });
         });
     } else if (isOnboardingPage) {
-        const { initOnboarding, showOnboardingWizard } = await import('./pages/onboarding.js?v=35');
+        const { initOnboarding, showOnboardingWizard } = await import('./pages/onboarding.js');
         initOnboarding();
         showOnboardingWizard();
     } else if (isRecruiterPage) {
-        const { initRecruiterPage } = await import('./pages/recruiter.js?v=35');
+        const { initRecruiterPage } = await import('./pages/recruiter.js');
         initRecruiterPage();
         initRouter();
         initNavbar();
         initSidebar();
         await handleRouting();
     } else if (isCandidatePage) {
-        const { initCandidatePage } = await import('./pages/candidate.js?v=35');
+        const { initCandidatePage } = await import('./pages/candidate.js');
         initCandidatePage();
         initRouter();
         initNavbar();

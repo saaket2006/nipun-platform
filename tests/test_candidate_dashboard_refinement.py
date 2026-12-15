@@ -364,25 +364,12 @@ def test_browser_candidate_dashboard_same_role_timeline():
         assert abs(vb_box["height"] - 34) <= 2, f"Expected height ~34px, got {vb_box['height']}"
         assert abs(db_box["height"] - 34) <= 2, f"Expected height ~34px, got {db_box['height']}"
 
-        # 4. Expandable Job Description toggle check
+        # 4. Short JD preview check (inline toggle was replaced by truncateJdPreview + snapshot modal)
         jd_body = newest_card.locator(".timeline-jd-body")
         toggle_btn = newest_card.locator(".timeline-jd-toggle-btn")
         assert jd_body.is_visible()
-        assert toggle_btn.is_visible()
-        assert "show full description" in toggle_btn.inner_text().lower()
-        assert "collapsed" in jd_body.get_attribute("class")
-
-        # Click to expand
-        toggle_btn.click()
-        page.wait_for_timeout(200)
-        assert "show less" in toggle_btn.inner_text().lower()
-        assert "expanded" in jd_body.get_attribute("class")
-
-        # Click to collapse again
-        toggle_btn.click()
-        page.wait_for_timeout(200)
-        assert "show full description" in toggle_btn.inner_text().lower()
-        assert "collapsed" in jd_body.get_attribute("class")
+        assert "timeline-jd-preview" in jd_body.get_attribute("class")
+        assert toggle_btn.count() == 0
 
         browser.close()
 
@@ -1066,9 +1053,13 @@ def test_candidate_header_no_stale_analysis_snapshot_label():
 
     assert 'candPageTitle.textContent = "Analysis Snapshot"' not in router_src
 
-    start = router_src.index("export function handleCandidateRouting(")
+    start = router_src.index("export async function handleCandidateRouting(")
     end = router_src.index("export function parseHash(")
-    fn_src = router_src[start:end].replace("export function ", "function ")
+    fn_src = router_src[start:end].replace("export async function ", "async function ")
+    fn_src = fn_src.replace(
+        "    const {\n        initializeCandidateDashboard,\n        initializeCandidateScreen,\n        initializeCandidateProfile,\n    } = await import('./pages/candidate.js');",
+        ""
+    )
 
     script = f"""
 function makeEl(id, initialHidden = false) {{
@@ -1109,7 +1100,8 @@ const initializeCandidateProfile = () => {{}};
 
 {fn_src}
 
-handleCandidateRouting('#/candidate/dashboard', new URLSearchParams('report=42'));
+(async () => {{
+await handleCandidateRouting('#/candidate/dashboard', new URLSearchParams('report=42'));
 const withReport = {{
     titleText: els['cand-page-title'].textContent,
     titleHidden: els['cand-page-title'].classList.contains('hidden'),
@@ -1117,21 +1109,21 @@ const withReport = {{
     viewedReport
 }};
 
-handleCandidateRouting('#/candidate/dashboard', new URLSearchParams(''));
+await handleCandidateRouting('#/candidate/dashboard', new URLSearchParams(''));
 const dash = {{
     titleText: els['cand-page-title'].textContent,
     titleHidden: els['cand-page-title'].classList.contains('hidden'),
     dividerHidden: els['cand-page-divider'].classList.contains('hidden')
 }};
 
-handleCandidateRouting('#/candidate/screen', new URLSearchParams(''));
+await handleCandidateRouting('#/candidate/screen', new URLSearchParams(''));
 const screen = {{
     titleText: els['cand-page-title'].textContent,
     titleHidden: els['cand-page-title'].classList.contains('hidden'),
     dividerHidden: els['cand-page-divider'].classList.contains('hidden')
 }};
 
-handleCandidateRouting('#/candidate/profile', new URLSearchParams(''));
+await handleCandidateRouting('#/candidate/profile', new URLSearchParams(''));
 const profile = {{
     titleText: els['cand-page-title'].textContent,
     titleHidden: els['cand-page-title'].classList.contains('hidden'),
@@ -1139,6 +1131,7 @@ const profile = {{
 }};
 
 console.log(JSON.stringify({{ withReport, dash, screen, profile }}));
+}})();
 """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     res = json.loads(proc.stdout.strip())

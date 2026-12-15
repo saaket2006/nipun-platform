@@ -1,5 +1,3 @@
-import { initializeSignupPage } from '../pages/signup.js?v=35';
-
 let modalsInitialized = false;
 
 /**
@@ -41,7 +39,9 @@ export function openAuthModal(mode = 'login', token = '') {
     }
 
     // Reset signup form and conditional confirm password state
-    initializeSignupPage();
+    import('../pages/signup.js').then(({ initializeSignupPage }) => {
+        initializeSignupPage();
+    }).catch(() => {});
 
     if (mode === 'signup') {
         if (tabsContainer) tabsContainer.classList.remove('hidden');

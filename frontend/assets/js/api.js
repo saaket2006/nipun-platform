@@ -1,6 +1,6 @@
 import { API_BASE, API_ENDPOINTS } from './constants.js';
 import * as state from './state.js';
-import { auth, signOut } from './firebase-init.js?v=5';
+import { auth, signOut } from './firebase-init.js';
 import { escapeHTML } from './utils.js';
 
 /**

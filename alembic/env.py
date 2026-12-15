@@ -31,7 +31,8 @@ target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""
-    url = DATABASE_URL
+    configured_url = config.get_main_option("sqlalchemy.url")
+    url = configured_url if (configured_url and not configured_url.startswith("driver://")) else DATABASE_URL
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -47,9 +48,11 @@ def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
     from sqlalchemy import create_engine
     
+    configured_url = config.get_main_option("sqlalchemy.url")
+    url = configured_url if (configured_url and not configured_url.startswith("driver://")) else DATABASE_URL
     # Create the engine using the dynamically resolved DATABASE_URL
     connectable = create_engine(
-        DATABASE_URL,
+        url,
         poolclass=pool.NullPool,
     )
 
