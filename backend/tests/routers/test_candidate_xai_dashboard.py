@@ -81,7 +81,7 @@ def test_candidate_stats_empty_dashboard(client, candidate_a):
         assert data.get("latest_ats_score") is None
 
 
-def test_candidate_process_resume_with_grounded_xai_and_persistence(client, db_session, candidate_a):
+def test_candidate_process_resume_with_grounded_xai_and_persistence(client, db_session, candidate_a, monkeypatch):
     """
     Candidate submitting resume and JD generates grounded XAI insights,
     persists scan and resume, and returns structured result with XAI and recommendations.
@@ -107,6 +107,7 @@ def test_candidate_process_resume_with_grounded_xai_and_persistence(client, db_s
 
     dummy_pdf_bytes = b"dummy content"
     resume_text = "John Doe\njohn@example.com\nPython, FastAPI, Docker, SQL\n4 years of experience\nBachelor of Science in Computer Science\nDeveloped REST APIs with FastAPI and Docker"
+    monkeypatch.setenv("GEMINI_API_KEY", "test-api-key")
 
     with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify, \
          patch("backend.routers.candidate.parse_document_text", return_value=resume_text), \
@@ -175,7 +176,7 @@ def test_candidate_process_resume_with_grounded_xai_and_persistence(client, db_s
         assert scan.analysis_metadata["xai"]["source"] == "GEMINI"
 
 
-def test_candidate_dashboard_stats_and_history_lifecycle(client, db_session, candidate_a, candidate_b):
+def test_candidate_dashboard_stats_and_history_lifecycle(client, db_session, candidate_a, candidate_b, monkeypatch):
     """
     Verifies that after screening, stats and history return fresh authoritative data,
     versions are numbered and ordered, and data is strictly isolated between candidates.
@@ -184,6 +185,7 @@ def test_candidate_dashboard_stats_and_history_lifecycle(client, db_session, can
     resume_text_v1 = "Python Developer with 2 years experience and Docker skills"
     resume_text_v2 = "Senior Python Developer with 5 years experience, FastAPI and Docker"
     resume_text_b = "Java Developer with Spring Boot and AWS"
+    monkeypatch.setenv("GEMINI_API_KEY", "test-api-key")
 
     with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify, \
          patch("backend.services.xai.gemini_explainer._call_gemini_content", side_effect=Exception("Gemini Offline")):

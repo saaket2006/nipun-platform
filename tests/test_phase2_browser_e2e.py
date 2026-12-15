@@ -1,9 +1,10 @@
-from playwright.sync_api import sync_playwright
 from tests.test_candidate_dashboard_refinement import setup_candidate_mock, MOCK_CANDIDATE_RESUMES_SAME_ROLE
 from tests.test_screening_xai_refinement import setup_page_mock
 
 
 def test_browser_candidate_resume_comparison_modal():
+    from playwright.sync_api import sync_playwright
+
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
@@ -48,6 +49,8 @@ def test_browser_candidate_resume_comparison_modal():
 
 
 def test_browser_recruiter_archived_jd_controls():
+    from playwright.sync_api import sync_playwright
+
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
