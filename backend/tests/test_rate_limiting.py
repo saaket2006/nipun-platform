@@ -49,9 +49,10 @@ def test_rate_limit_storage_uri_config_defaults_and_override(monkeypatch):
     assert backend.config.Settings().RATE_LIMIT_STORAGE_URI == "redis://localhost:6379/0"
 
 
-def test_create_limiter_invalid_storage_uri_falls_back_without_leaking_credentials(
-    capture_app_logs,
+def test_create_limiter_invalid_storage_uri_falls_back_in_debug_without_leaking_credentials(
+    monkeypatch, capture_app_logs
 ):
+    monkeypatch.setattr(backend.limiter.settings, "DEBUG", True)
     secret_uri = "invalid://ratelimit_user:TopSecretPass99@redis.internal.example:6379/0"
     fallback_limiter = backend.limiter.create_limiter(secret_uri)
 
@@ -63,6 +64,23 @@ def test_create_limiter_invalid_storage_uri_falls_back_without_leaking_credentia
     joined = "\n".join(warnings)
     assert "TopSecretPass99" not in joined
     assert "ratelimit_user:TopSecretPass99" not in joined
+    assert "***@redis.internal.example:6379/0" in joined
+
+
+def test_create_limiter_invalid_shared_storage_fails_closed_in_prod_without_leaking_credentials(
+    monkeypatch, capture_app_logs
+):
+    monkeypatch.setattr(backend.limiter.settings, "DEBUG", False)
+    secret_uri = "invalid://ratelimit_user:TopSecretPass99@redis.internal.example:6379/0"
+
+    with pytest.raises(RuntimeError) as exc_info:
+        backend.limiter.create_limiter(secret_uri)
+
+    assert "TopSecretPass99" not in str(exc_info.value)
+    criticals = [r.getMessage() for r in capture_app_logs if r.levelno == logging.CRITICAL]
+    assert criticals, "Expected critical log when production shared storage fails"
+    joined = "\n".join(criticals)
+    assert "TopSecretPass99" not in joined
     assert "***@redis.internal.example:6379/0" in joined
 
 
