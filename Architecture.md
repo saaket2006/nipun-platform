@@ -30,17 +30,17 @@ graph TD
    - Hosted on Firebase Hosting.
 
 2. **Backend API Service**
-   - Built on FastAPI (Python 3.11).
+   - Built on FastAPI (Python 3.11), served via Gunicorn/Uvicorn workers.
    - Exposes RESTful endpoints for authentication verification, onboarding, recruiter workflows, candidate analysis, and screening history.
-   - Enforces rate limiting, role-based authorization, and user resource isolation.
+   - Enforces browser security headers, `DEBUG`-gated API documentation, configurable rate limiting (in-memory in development or shared Redis-compatible storage for multi-worker production), PII-masked security event logging, role-based authorization, and user resource isolation.
    - Hosted on Render.
 
 3. **AI / NLP Analysis & Scoring Pipeline**
    - Modular multi-stage processing pipeline for candidate resumes:
-     - **Text Extraction**: PyPDF2 / python-docx.
+     - **Document Validation & Text Extraction**: Bounded in-memory upload handling with PDF/DOCX file-signature and OOXML structure validation, parser resource limits, and text extraction (`PyPDF2` / `python-docx`).
      - **NLP Preprocessing & Skill Extraction**: spaCy entity recognition and canonical skill ontology matching.
      - **Scoring & Ranking Engine**: Weighted hybrid scoring (skill match, semantic similarity, experience tenure, education, projects) driven by configurable scoring profiles.
-     - **Explainable AI (XAI)**: Grounded evaluation powered by Google Gemini API (with ordered multi-model resilience: `gemini-2.5-flash-lite` as primary, falling back to `gemini-flash-latest`, `gemini-2.5-flash`, OpenAI fallback for recommendation enhancement, and deterministic rule-based fallback). Produces grounded alignment summaries, key strengths, skill gaps, and component scoring rationales.
+     - **Explainable AI (XAI)**: Grounded evaluation powered by Google Gemini API (with ordered multi-model resilience: `gemini-2.5-flash-lite` as primary, falling back to `gemini-flash-latest`, `gemini-2.5-flash`, OpenAI fallback for recommendation enhancement, and deterministic rule-based fallback). Wraps untrusted resume/JD inputs in delimiters, validates structured AI outputs against strict schema/length bounds, and produces grounded alignment summaries, key strengths, skill gaps, and component scoring rationales.
      - **Resume Improvement Recommendations**: Targeted actionable recommendations with estimated ATS score gains, resolved status lifecycle, and candidate acceptance tracking.
 
 ---
@@ -69,8 +69,9 @@ graph TD
 
 ---
 
-## Deployment Boundaries
+## Deployment & CI/CD Boundaries
 
-- **Frontend**: Static web assets deployed to **Firebase Hosting**.
+- **Frontend**: Static web assets deployed to **Firebase Hosting** with global browser security headers and report-only Content Security Policy.
 - **Backend**: Containerized/WSGI FastAPI application running on **Render**.
 - **Database**: Cloud-managed PostgreSQL hosted on **Supabase**.
+- **CI/CD & Supply Chain**: GitHub Actions workflows running pytest, Gitleaks secret scanning, `pip-audit` / `npm audit` dependency auditing, Tailwind CSS builds, and Firebase Hosting deployments, supported by Dependabot.
