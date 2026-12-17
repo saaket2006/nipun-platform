@@ -183,3 +183,20 @@ Open `http://localhost:3000` in your browser.
 npx serve frontend
 ```
 
+### 6. Secret Scanning & Pre-Commit Hooks
+This repository uses [Gitleaks](https://github.com/gitleaks/gitleaks) (configured in `.gitleaks.toml`) to prevent accidental commits of secrets, API keys, and credentials. It runs automatically in CI on pushes and pull requests, and can be enforced locally via `pre-commit`:
+
+```bash
+# Install pre-commit (once)
+pip install pre-commit
+
+# Activate the Git pre-commit hook in this repo
+pre-commit install
+
+# Optional: scan staged changes or all tracked files manually
+pre-commit run gitleaks --all-files
+```
+
+> **Note:** `frontend/firebase-config.js` contains the public Firebase Web SDK client configuration, which is intentionally public and narrowly allowlisted in `.gitleaks.toml`. Do not add broad allowlists for other files or secret patterns.
+
+
