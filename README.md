@@ -99,7 +99,8 @@ Provides candidates with prioritized steps to improve their resumes. Tracks tran
 │   │       ├── pages/            # Route Modules (recruiter, candidate, login, signup, onboarding)
 │   │       └── vendor/           # Localised Offline Script Libraries (GSAP, Lucide)
 ├── tailwind.config.js          # Tailwind CSS Scanning configurations
-├── requirements.txt            # Python Dependencies
+├── requirements.txt            # Python Production Dependencies
+├── requirements-dev.txt        # Python Development & Test Dependencies
 ├── package.json                # Frontend Package Scripts and Build utilities
 └── alembic/                    # Schema Migration histories
 ```
@@ -130,8 +131,11 @@ venv\Scripts\activate
 # Activate virtual environment (macOS/Linux)
 source venv/bin/activate
 
-# Install dependencies
+# Install production dependencies
 pip install -r requirements.txt
+
+# Install development/test dependencies (optional, for running tests)
+pip install -r requirements-dev.txt
 ```
 *(Note: Upon the first analysis invocation, the system will automatically download the necessary spaCy `en_core_web_sm` model).*
 
