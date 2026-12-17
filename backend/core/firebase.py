@@ -15,15 +15,98 @@ logger = logging.getLogger("resume_screener")
 _firebase_app: Optional[firebase_admin.App] = None
 _init_error: Optional[str] = None
 
+# Ordered from highest to lowest precedence when multiple credential env vars are set.
+FIREBASE_CREDENTIAL_PRECEDENCE = (
+    "FIREBASE_CREDENTIALS_JSON",
+    "FIREBASE_SERVICE_ACCOUNT_KEY",
+    "FIREBASE_SERVICE_ACCOUNT_KEY_PATH",
+)
+
+
+def _resolve_credential_source() -> tuple[Optional[str], str]:
+    """
+    Selects the highest-precedence non-empty Firebase credential configuration.
+
+    Precedence order:
+    1. FIREBASE_CREDENTIALS_JSON (inline JSON or base64-encoded JSON)
+    2. FIREBASE_SERVICE_ACCOUNT_KEY (legacy alias: inline JSON, base64-encoded JSON, or file path)
+    3. FIREBASE_SERVICE_ACCOUNT_KEY_PATH (local file path to service account JSON)
+    """
+    configured: list[tuple[str, str]] = []
+    for env_name in FIREBASE_CREDENTIAL_PRECEDENCE:
+        raw_val = getattr(settings, env_name, "")
+        if isinstance(raw_val, str) and raw_val.strip():
+            configured.append((env_name, raw_val.strip()))
+
+    if not configured:
+        return None, ""
+
+    selected_name, selected_value = configured[0]
+    if len(configured) > 1:
+        configured_names = ", ".join(name for name, _ in configured)
+        logger.warning(
+            "Multiple Firebase credential environment variables are configured (%s); "
+            "using %s based on precedence.",
+            configured_names,
+            selected_name,
+        )
+    return selected_name, selected_value
+
+
+def _load_credential(source_name: str, raw_key: str) -> Optional[credentials.Certificate]:
+    """Loads a Firebase Certificate from raw JSON, base64-encoded JSON, or a file path."""
+    # 1. Check if the string is base64-encoded JSON
+    if not raw_key.startswith("{") and not os.path.exists(raw_key):
+        try:
+            decoded_bytes = base64.b64decode(raw_key)
+            decoded_str = decoded_bytes.decode("utf-8").strip()
+            if decoded_str.startswith("{") and decoded_str.endswith("}"):
+                raw_key = decoded_str
+                logger.info("Decoded base64-encoded Firebase service account credential from %s.", source_name)
+        except Exception:
+            pass
+
+    # 2. Try parsing raw JSON credential string
+    if raw_key.startswith("{") and raw_key.endswith("}"):
+        try:
+            key_dict = json.loads(raw_key)
+            cred = credentials.Certificate(key_dict)
+            logger.info("Initializing Firebase Admin SDK using JSON service account credential from %s.", source_name)
+            return cred
+        except Exception as json_err:
+            logger.error(
+                "Failed to parse Firebase service account credentials from %s as JSON: %s",
+                source_name,
+                json_err,
+            )
+            raise json_err
+
+    # 3. Try loading from file path
+    if os.path.exists(raw_key):
+        cred = credentials.Certificate(raw_key)
+        logger.info(
+            "Initializing Firebase Admin SDK using service account file from %s at: %s",
+            source_name,
+            raw_key,
+        )
+        return cred
+
+    logger.warning(
+        "Firebase service account credential in %s was provided but is neither valid JSON nor an existing file path.",
+        source_name,
+    )
+    return None
+
 
 def get_firebase_admin_app() -> Optional[firebase_admin.App]:
     """
     Lazily initializes and returns the singleton Firebase Admin App.
-    Supports:
-    1. FIREBASE_CREDENTIALS_JSON or FIREBASE_SERVICE_ACCOUNT_KEY as a JSON string (Render / cloud deployment)
-    2. FIREBASE_CREDENTIALS_JSON or FIREBASE_SERVICE_ACCOUNT_KEY as a base64 encoded JSON string
-    3. FIREBASE_SERVICE_ACCOUNT_KEY_PATH or FIREBASE_SERVICE_ACCOUNT_KEY as a local file path
-    4. Application Default Credentials with FIREBASE_PROJECT_ID
+
+    Credential-loading precedence (highest to lowest):
+    1. FIREBASE_CREDENTIALS_JSON: JSON string or base64-encoded JSON string (cloud deployment)
+    2. FIREBASE_SERVICE_ACCOUNT_KEY: Legacy alias supporting JSON, base64-encoded JSON, or file path
+    3. FIREBASE_SERVICE_ACCOUNT_KEY_PATH: Local file path to service account JSON
+    4. Application Default Credentials (ADC) with optional FIREBASE_PROJECT_ID
     """
     global _firebase_app, _init_error
 
@@ -35,49 +118,17 @@ def get_firebase_admin_app() -> Optional[firebase_admin.App]:
         _firebase_app = firebase_admin.get_app()
         return _firebase_app
 
-    raw_key = (
-        settings.FIREBASE_CREDENTIALS_JSON.strip()
-        or settings.FIREBASE_SERVICE_ACCOUNT_KEY.strip()
-        or settings.FIREBASE_SERVICE_ACCOUNT_KEY_PATH.strip()
-    )
-    project_id = settings.FIREBASE_PROJECT_ID.strip()
+    source_name, raw_key = _resolve_credential_source()
+    raw_project_id = getattr(settings, "FIREBASE_PROJECT_ID", "")
+    project_id = raw_project_id.strip() if isinstance(raw_project_id, str) else ""
 
     try:
-        cred = None
-        if raw_key:
-            # 1. Check if the string is base64-encoded JSON
-            if not raw_key.startswith("{") and not os.path.exists(raw_key):
-                try:
-                    decoded_bytes = base64.b64decode(raw_key)
-                    decoded_str = decoded_bytes.decode("utf-8").strip()
-                    if decoded_str.startswith("{") and decoded_str.endswith("}"):
-                        raw_key = decoded_str
-                        logger.info("Decoded base64-encoded Firebase service account credential.")
-                except Exception:
-                    pass
-
-            # 2. Try parsing raw JSON credential string
-            if raw_key.startswith("{") and raw_key.endswith("}"):
-                try:
-                    key_dict = json.loads(raw_key)
-                    cred = credentials.Certificate(key_dict)
-                    logger.info("Initializing Firebase Admin SDK using JSON service account credential string.")
-                except Exception as json_err:
-                    logger.error("Failed to parse Firebase service account credentials as JSON: %s", json_err)
-                    raise json_err
-            # 3. Try loading from file path
-            elif os.path.exists(raw_key):
-                cred = credentials.Certificate(raw_key)
-                logger.info("Initializing Firebase Admin SDK using service account file at: %s", raw_key)
-            else:
-                logger.warning(
-                    "Firebase service account credential was provided but is neither valid JSON nor an existing file path."
-                )
+        cred = _load_credential(source_name, raw_key) if source_name and raw_key else None
 
         if cred is not None:
             _firebase_app = firebase_admin.initialize_app(cred, options={"projectId": project_id} if project_id else None)
         else:
-            # 3. Fallback to default credentials or project options
+            # Fallback to Application Default Credentials or project options
             logger.info("Initializing Firebase Admin SDK using project credentials for project: %s", project_id)
             if project_id:
                 _firebase_app = firebase_admin.initialize_app(options={"projectId": project_id})

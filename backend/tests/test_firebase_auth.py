@@ -230,6 +230,180 @@ def test_get_firebase_admin_app_base64_decoding():
 
 
 # ==============================================================================
+# CREDENTIAL-LOADING PRECEDENCE TESTS
+# ==============================================================================
+
+def test_firebase_credential_precedence_json_wins_over_key_and_path(tmp_path):
+    """FIREBASE_CREDENTIALS_JSON takes precedence over FIREBASE_SERVICE_ACCOUNT_KEY and _PATH."""
+    import json
+    import backend.core.firebase as fb_module
+
+    old_app = fb_module._firebase_app
+    old_err = fb_module._init_error
+    fb_module._firebase_app = None
+    fb_module._init_error = None
+
+    cred_primary = {"type": "service_account", "project_id": "primary-json"}
+    cred_secondary = {"type": "service_account", "project_id": "secondary-key"}
+    key_file = tmp_path / "service-account.json"
+    key_file.write_text(json.dumps({"type": "service_account", "project_id": "path-key"}), encoding="utf-8")
+
+    try:
+        with patch.object(fb_module.logger, "warning", wraps=fb_module.logger.warning) as mock_warn, \
+             patch("backend.core.firebase.settings") as mock_settings, \
+             patch("backend.core.firebase.credentials.Certificate") as mock_cert, \
+             patch("backend.core.firebase.firebase_admin.initialize_app") as mock_init, \
+             patch("backend.core.firebase.firebase_admin._apps", {}):
+
+            mock_settings.FIREBASE_CREDENTIALS_JSON = json.dumps(cred_primary)
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY = json.dumps(cred_secondary)
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY_PATH = str(key_file)
+            mock_settings.FIREBASE_PROJECT_ID = "primary-json"
+
+            fb_module.get_firebase_admin_app()
+
+            mock_cert.assert_called_once_with(cred_primary)
+            mock_init.assert_called_once()
+            mock_warn.assert_called_once()
+            warn_msg = mock_warn.call_args[0][0] % mock_warn.call_args[0][1:]
+            assert "Multiple Firebase credential environment variables are configured" in warn_msg
+            assert "using FIREBASE_CREDENTIALS_JSON" in warn_msg
+            assert "secondary-key" not in warn_msg
+    finally:
+        fb_module._firebase_app = old_app
+        fb_module._init_error = old_err
+
+
+def test_firebase_credential_precedence_service_account_key_wins_over_path(tmp_path):
+    """FIREBASE_SERVICE_ACCOUNT_KEY takes precedence over FIREBASE_SERVICE_ACCOUNT_KEY_PATH."""
+    import json
+    import backend.core.firebase as fb_module
+
+    old_app = fb_module._firebase_app
+    old_err = fb_module._init_error
+    fb_module._firebase_app = None
+    fb_module._init_error = None
+
+    cred_secondary = {"type": "service_account", "project_id": "secondary-key"}
+    key_file = tmp_path / "service-account.json"
+    key_file.write_text(json.dumps({"type": "service_account", "project_id": "path-key"}), encoding="utf-8")
+
+    try:
+        with patch("backend.core.firebase.settings") as mock_settings, \
+             patch("backend.core.firebase.credentials.Certificate") as mock_cert, \
+             patch("backend.core.firebase.firebase_admin.initialize_app") as mock_init, \
+             patch("backend.core.firebase.firebase_admin._apps", {}):
+
+            mock_settings.FIREBASE_CREDENTIALS_JSON = "   "
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY = json.dumps(cred_secondary)
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY_PATH = str(key_file)
+            mock_settings.FIREBASE_PROJECT_ID = "secondary-key"
+
+            fb_module.get_firebase_admin_app()
+
+            mock_cert.assert_called_once_with(cred_secondary)
+            mock_init.assert_called_once()
+    finally:
+        fb_module._firebase_app = old_app
+        fb_module._init_error = old_err
+
+
+def test_firebase_credential_precedence_path_fallback(tmp_path):
+    """FIREBASE_SERVICE_ACCOUNT_KEY_PATH is used when higher-precedence vars are empty."""
+    import json
+    import backend.core.firebase as fb_module
+
+    old_app = fb_module._firebase_app
+    old_err = fb_module._init_error
+    fb_module._firebase_app = None
+    fb_module._init_error = None
+
+    key_file = tmp_path / "service-account.json"
+    key_file.write_text(json.dumps({"type": "service_account", "project_id": "path-key"}), encoding="utf-8")
+
+    try:
+        with patch("backend.core.firebase.settings") as mock_settings, \
+             patch("backend.core.firebase.credentials.Certificate") as mock_cert, \
+             patch("backend.core.firebase.firebase_admin.initialize_app") as mock_init, \
+             patch("backend.core.firebase.firebase_admin._apps", {}):
+
+            mock_settings.FIREBASE_CREDENTIALS_JSON = ""
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY = ""
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY_PATH = str(key_file)
+            mock_settings.FIREBASE_PROJECT_ID = "path-key"
+
+            fb_module.get_firebase_admin_app()
+
+            mock_cert.assert_called_once_with(str(key_file))
+            mock_init.assert_called_once()
+    finally:
+        fb_module._firebase_app = old_app
+        fb_module._init_error = old_err
+
+
+def test_firebase_credential_legacy_key_as_file_path(tmp_path):
+    """Backward compatibility: FIREBASE_SERVICE_ACCOUNT_KEY still accepts a local file path."""
+    import json
+    import backend.core.firebase as fb_module
+
+    old_app = fb_module._firebase_app
+    old_err = fb_module._init_error
+    fb_module._firebase_app = None
+    fb_module._init_error = None
+
+    key_file = tmp_path / "legacy-key.json"
+    key_file.write_text(json.dumps({"type": "service_account", "project_id": "legacy-path"}), encoding="utf-8")
+
+    try:
+        with patch("backend.core.firebase.settings") as mock_settings, \
+             patch("backend.core.firebase.credentials.Certificate") as mock_cert, \
+             patch("backend.core.firebase.firebase_admin.initialize_app") as mock_init, \
+             patch("backend.core.firebase.firebase_admin._apps", {}):
+
+            mock_settings.FIREBASE_CREDENTIALS_JSON = ""
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY = str(key_file)
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY_PATH = ""
+            mock_settings.FIREBASE_PROJECT_ID = "legacy-path"
+
+            fb_module.get_firebase_admin_app()
+
+            mock_cert.assert_called_once_with(str(key_file))
+            mock_init.assert_called_once()
+    finally:
+        fb_module._firebase_app = old_app
+        fb_module._init_error = old_err
+
+
+def test_firebase_credential_adc_fallback_when_all_empty():
+    """Falls back to Application Default Credentials with projectId when all credential vars are empty."""
+    import backend.core.firebase as fb_module
+
+    old_app = fb_module._firebase_app
+    old_err = fb_module._init_error
+    fb_module._firebase_app = None
+    fb_module._init_error = None
+
+    try:
+        with patch("backend.core.firebase.settings") as mock_settings, \
+             patch("backend.core.firebase.credentials.Certificate") as mock_cert, \
+             patch("backend.core.firebase.firebase_admin.initialize_app") as mock_init, \
+             patch("backend.core.firebase.firebase_admin._apps", {}):
+
+            mock_settings.FIREBASE_CREDENTIALS_JSON = ""
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY = ""
+            mock_settings.FIREBASE_SERVICE_ACCOUNT_KEY_PATH = ""
+            mock_settings.FIREBASE_PROJECT_ID = "nipun-platform"
+
+            fb_module.get_firebase_admin_app()
+
+            mock_cert.assert_not_called()
+            mock_init.assert_called_once_with(options={"projectId": "nipun-platform"})
+    finally:
+        fb_module._firebase_app = old_app
+        fb_module._init_error = old_err
+
+
+# ==============================================================================
 # CLOCK SKEW & TOKEN VERIFICATION REGRESSION TESTS
 # ==============================================================================
 

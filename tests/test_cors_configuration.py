@@ -22,8 +22,6 @@ DEV_ORIGINS = [
 ]
 
 PROD_ORIGINS = [
-    "https://ai-resume-screener-69d23.web.app",
-    "https://ai-resume-screener-69d23.firebaseapp.com",
     "https://nipun-platform.web.app",
     "https://nipun-platform.firebaseapp.com",
 ]
@@ -70,8 +68,6 @@ def test_explicit_env_override_allowed_origins(monkeypatch):
     "http://127.0.0.1:8085",
     "https://nipun-platform.web.app",
     "https://nipun-platform.firebaseapp.com",
-    "https://ai-resume-screener-69d23.web.app",
-    "https://ai-resume-screener-69d23.firebaseapp.com",
 ])
 def test_preflight_options_allowed_origins(origin):
     """Verify that OPTIONS preflight requests from all supported local dev and prod origins succeed with 200."""
