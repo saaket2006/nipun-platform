@@ -28,7 +28,7 @@ jobs:
           DEBUG: "true"
           RUN_LIVE_DB_TESTS: "0"
         run: |
-          pytest -k "not test_browser_" tests/ backend/tests/
+          pytest -m "not browser" tests/ backend/tests/
 
   secret-scan:
     name: Secret Scan (Gitleaks)

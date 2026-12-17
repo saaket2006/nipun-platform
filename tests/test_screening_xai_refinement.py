@@ -173,6 +173,7 @@ def web_server():
     return "http://localhost:8085"
 
 
+@pytest.mark.browser
 def test_browser_dropzone_centered_layout(web_server):
     """Verify dropzone content group (icon, primary text, helper) is visually and horizontally centered."""
     from playwright.sync_api import sync_playwright
@@ -210,6 +211,7 @@ def test_browser_dropzone_centered_layout(web_server):
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_quick_view_xai_and_skills_consolidation(web_server):
     """Verify quick view modal displays consolidated overall score, skills overview, and simplified XAI without toggle buttons."""
     from playwright.sync_api import sync_playwright
@@ -381,6 +383,7 @@ def test_browser_quick_view_xai_and_skills_consolidation(web_server):
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_dropzone_drag_and_file_handling(web_server, tmp_path):
     """Verify dropzone drag events, file input, and collapsed state transition."""
     from playwright.sync_api import sync_playwright

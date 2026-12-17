@@ -34,6 +34,7 @@ def test_dom_has_exactly_one_toggle_per_password_wrapper():
         assert len(toggle_matches) == 1, f"Wrapper #{idx} has {len(toggle_matches)} toggle buttons (expected exactly 1)"
         assert len(clear_matches) == 1, f"Wrapper #{idx} has {len(clear_matches)} clear buttons (expected exactly 1)"
 
+@pytest.mark.browser
 def test_playwright_password_field_single_eye_toggle():
     """Test interactive focus, typing, blur, refocus, and toggling in Chromium/Edge."""
     try:
@@ -116,6 +117,7 @@ def test_playwright_password_field_single_eye_toggle():
         context.close()
         browser.close()
 
+@pytest.mark.browser
 def test_playwright_confirm_password_field_single_eye_toggle():
     """Test Confirm Password field focus, typing, blur, refocus, and toggling in Chromium/Edge."""
     try:
@@ -182,6 +184,7 @@ def test_playwright_confirm_password_field_single_eye_toggle():
         context.close()
         browser.close()
 
+@pytest.mark.browser
 def test_independent_visibility_toggles_and_clear():
     """Verify that Password and Confirm Password visibility toggles and clear buttons operate independently."""
     try:

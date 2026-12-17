@@ -236,6 +236,7 @@ def setup_page_mock(page):
     page.route("**/api/recruiter/history/*", lambda r: r.fulfill(json=MOCK_TASK_DETAIL))
 
 
+@pytest.mark.browser
 def test_browser_quick_view_no_redundant_skills_evidence():
     """Verify Quick View modal displays consolidated Skills Overview and NO per-skill Supporting Evidence cards."""
     from playwright.sync_api import sync_playwright
@@ -294,6 +295,7 @@ def test_browser_quick_view_no_redundant_skills_evidence():
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_dropzone_and_action_button_alignment():
     """Verify dropzone and action button have matching widths and perfectly centered icon and text."""
     from playwright.sync_api import sync_playwright
