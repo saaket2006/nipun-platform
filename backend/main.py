@@ -37,7 +37,12 @@ from backend.models.models import User
 from backend.schemas.schemas import UserProfileResponse
 from backend.dependencies.auth_deps import get_current_user
 
-app = FastAPI(title=settings.API_TITLE)
+app = FastAPI(
+    title=settings.API_TITLE,
+    docs_url="/docs" if settings.DEBUG else None,
+    redoc_url="/redoc" if settings.DEBUG else None,
+    openapi_url="/openapi.json" if settings.DEBUG else None,
+)
 
 @app.on_event("startup")
 def startup_event():
@@ -61,6 +66,10 @@ def startup_event():
         logger.error("Startup Validation Error during database initialization: %s", e)
 
 # Set up Rate Limiting Middleware
+# Note: `limiter` in backend/limiter.py uses SlowAPI's default in-memory storage,
+# which is process-local (not shared across multiple workers/instances and resets
+# on restart) and keys on `get_remote_address`. For multi-worker production
+# deployments, configure a shared Redis storage_uri on Limiter.
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
@@ -79,6 +88,32 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Attach baseline browser security headers and no-store caching on API responses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    )
+
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    is_https = request.url.scheme == "https" or forwarded_proto == "https"
+    if is_https or not settings.DEBUG:
+        response.headers.setdefault(
+            "Strict-Transport-Security",
+            "max-age=31536000; includeSubDomains",
+        )
+
+    if request.url.path.startswith("/api/") and request.method != "OPTIONS":
+        response.headers.setdefault("Cache-Control", "no-store")
+
+    return response
 
 
 # Root and Health check endpoints
