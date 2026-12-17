@@ -37,6 +37,9 @@ class Settings:
 
         # Rate Limiting
         self.RATE_LIMIT: str = os.getenv("RATE_LIMIT", "5/minute")
+        self.RATE_LIMIT_STORAGE_URI: str = (
+            os.getenv("RATE_LIMIT_STORAGE_URI", "memory://").strip() or "memory://"
+        )
 
         # File Upload Limits
         self.MAX_FILE_SIZE: int = int(os.getenv("MAX_FILE_SIZE", str(5 * 1024 * 1024)))
