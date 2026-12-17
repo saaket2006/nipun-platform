@@ -1,5 +1,3 @@
-import { initializeSignupPage } from '../pages/signup.js?v=35';
-
 let modalsInitialized = false;
 
 /**
@@ -41,7 +39,9 @@ export function openAuthModal(mode = 'login', token = '') {
     }
 
     // Reset signup form and conditional confirm password state
-    initializeSignupPage();
+    import('../pages/signup.js').then(({ initializeSignupPage }) => {
+        initializeSignupPage();
+    }).catch(() => {});
 
     if (mode === 'signup') {
         if (tabsContainer) tabsContainer.classList.remove('hidden');
@@ -146,13 +146,15 @@ export function initModals() {
     modalsInitialized = true;
 
     const contactModal = document.getElementById('contact-modal');
-    const contactTriggerBtn = document.getElementById('contact-trigger-btn');
+    const contactTriggerBtns = document.querySelectorAll('.contact-trigger-btn, #contact-trigger-btn');
     const closeContactBtn = document.getElementById('close-contact-btn');
 
     // Show/Hide Contact Modal
-    if (contactTriggerBtn && contactModal && closeContactBtn) {
-        contactTriggerBtn.addEventListener('click', () => {
-            contactModal.classList.remove('hidden');
+    if (contactTriggerBtns.length > 0 && contactModal && closeContactBtn) {
+        contactTriggerBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                contactModal.classList.remove('hidden');
+            });
         });
 
         closeContactBtn.addEventListener('click', () => {

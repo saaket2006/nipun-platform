@@ -60,7 +60,7 @@ async def enhance_recommendations_with_llm(recommendations: List[Recommendation]
                     
             logger.info("Successfully enhanced %d recommendation(s) using LLM.", len(recommendations))
     except Exception as e:
-        logger.warning("LLM enhancement failed: %s. Falling back to rule-based heuristics.", e)
+        logger.warning("LLM enhancement failed (%s). Falling back to rule-based heuristics.", type(e).__name__)
         
     return recommendations
 
@@ -68,7 +68,10 @@ async def _call_gemini_api(prompt: str, api_key: str) -> List[dict]:
     # Priority ordered list of Gemini models to attempt
     from backend.services.xai.gemini_explainer import ORDERED_GEMINI_MODELS
 
-    headers = {"Content-Type": "application/json"}
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": api_key,
+    }
     payload = {
         "contents": [
             {
@@ -86,7 +89,7 @@ async def _call_gemini_api(prompt: str, api_key: str) -> List[dict]:
     async with httpx.AsyncClient() as client:
         for model_name in ORDERED_GEMINI_MODELS:
             try:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
                 response = await client.post(url, json=payload, headers=headers, timeout=12.0)
                 if response.status_code != 200:
                     logger.warning("Gemini model '%s' returned status %d. Trying fallback...", model_name, response.status_code)
@@ -115,7 +118,7 @@ async def _call_gemini_api(prompt: str, api_key: str) -> List[dict]:
                 elif isinstance(parsed, dict) and "recommendations" in parsed:
                     return parsed["recommendations"]
             except Exception as e:
-                logger.warning("Error with Gemini model '%s': %s", model_name, e)
+                logger.warning("Error with Gemini model '%s': %s", model_name, type(e).__name__)
 
     return []
 
@@ -135,12 +138,15 @@ async def _call_openai_api(prompt: str, api_key: str) -> List[dict]:
     }
     async with httpx.AsyncClient() as client:
         response = await client.post(url, json=data, headers=headers, timeout=10.0)
+        response.raise_for_status()
         res_body = response.json()
         choices = res_body.get("choices", [])
         if choices:
             text = choices[0]["message"]["content"].strip()
             if text.startswith("```json"):
                 text = text[7:]
+            elif text.startswith("```"):
+                text = text[3:]
             if text.endswith("```"):
                 text = text[:-3]
             return json.loads(text.strip())

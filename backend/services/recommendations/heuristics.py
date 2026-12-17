@@ -27,12 +27,14 @@ def generate_heuristics_recommendations(scoring_event: Any) -> List[Recommendati
     
     # Check match results inside event
     matching = getattr(scoring_event, "matching", None)
+    total_required = len(matching.match_results) if (matching and hasattr(matching, "match_results")) else 0
     if matching and hasattr(matching, "match_results"):
         for res in matching.match_results:
             if res.match_type == "UNKNOWN":
+                importance = res.weight if res.weight > 0.0 else (1.0 / total_required if total_required > 0 else 0.0)
                 missing_skills_info.append((
                     res.required_skill.canonical_name,
-                    res.weight
+                    importance
                 ))
                 
     # Sort missing skills by weight descending
@@ -51,7 +53,7 @@ def generate_heuristics_recommendations(scoring_event: Any) -> List[Recommendati
         else:
             priority = "LOW"
             
-        gain = estimate_missing_skill_gain(weight, weights)
+        gain = estimate_missing_skill_gain(weight, weights, total_required_skills=total_required)
         
         recommendations.append(Recommendation(
             id=f"skill_missing_{name.lower().replace(' ', '_')}",
@@ -69,7 +71,8 @@ def generate_heuristics_recommendations(scoring_event: Any) -> List[Recommendati
     # 2. Experience Tenure Gap
     exp_years = scoring_event.candidate_experience
     exp_score = scoring_event.experience_score
-    if exp_years < 10:
+    max_exp_years = getattr(profile_resolved, "max_experience_years", None) or default_scoring_policy.max_experience_years
+    if exp_years < max_exp_years:
         if exp_score < default_recommendation_policy.critical_threshold:
             priority = "CRITICAL"
         elif exp_score < default_recommendation_policy.high_threshold:
@@ -77,7 +80,7 @@ def generate_heuristics_recommendations(scoring_event: Any) -> List[Recommendati
         else:
             priority = "MEDIUM"
             
-        gain = estimate_experience_gain(exp_years, weights)
+        gain = estimate_experience_gain(exp_years, weights, max_experience_years=max_exp_years)
         
         recommendations.append(Recommendation(
             id="experience_tenure_gap",
@@ -85,7 +88,7 @@ def generate_heuristics_recommendations(scoring_event: Any) -> List[Recommendati
             description="The role prefers candidates with stronger experience. Ensure you list all previous developer tenures, internships, and freelance projects.",
             priority=priority,
             category="Experience",
-            reason=f"Your effective experience is {exp_years} year(s), which is below the maximum scoring threshold of 10 years.",
+            reason=f"Your effective experience is {exp_years} year(s), which is below the maximum scoring threshold of {max_exp_years} years.",
             source="RULE",
             estimated_score_gain=gain,
             confidence=1.0
@@ -112,10 +115,10 @@ def generate_heuristics_recommendations(scoring_event: Any) -> List[Recommendati
         
     # 4. Project Count Gap
     proj_count = scoring_event.candidate_projects
-    target_projects = default_scoring_policy.project_target_count
+    target_projects = getattr(profile_resolved, "project_target_count", None) or default_scoring_policy.project_target_count
     if proj_count < target_projects:
         priority = "HIGH" if proj_count < 2 else "MEDIUM"
-        gain = estimate_project_gain(proj_count, weights)
+        gain = estimate_project_gain(proj_count, weights, project_target_count=target_projects)
         
         recommendations.append(Recommendation(
             id="project_count_gap",

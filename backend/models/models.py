@@ -1,8 +1,15 @@
 import datetime
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Float, Boolean, Enum as SQLEnum, JSON
+import hashlib
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Float, Boolean, Enum as SQLEnum, JSON, UniqueConstraint, event
 from sqlalchemy.orm import relationship, synonym
 from backend.database.database import Base
 from backend.models.enums import UserRole, CompanyType, ResumeStatus
+
+
+def compute_jd_content_hash(description: str) -> str:
+    """Computes a deterministic SHA-256 hex digest of a stripped job description."""
+    normalized = (description or "").strip()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 class User(Base):
     __tablename__ = "users"
@@ -53,9 +60,12 @@ class CandidateProfile(Base):
 
 class Resume(Base):
     __tablename__ = "resumes"
+    __table_args__ = (
+        UniqueConstraint("candidate_id", "version", name="uq_resumes_candidate_version"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    candidate_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    candidate_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     version = Column(Integer, nullable=False, default=1)
     label = Column(String(255), nullable=True)
     label_source = Column(String(50), nullable=True)
@@ -72,6 +82,9 @@ class Resume(Base):
 
 class ScoringProfile(Base):
     __tablename__ = "scoring_profiles"
+    __table_args__ = (
+        UniqueConstraint("name", name="uq_scoring_profiles_name"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(255), nullable=False)
@@ -80,7 +93,7 @@ class ScoringProfile(Base):
     experience_level = Column(String(100), nullable=True)
     domain = Column(String(100), nullable=True)
     weights = Column(JSON, nullable=False)
-    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
     is_default = Column(Boolean, default=False, nullable=False)
 
@@ -88,27 +101,57 @@ class JobDescription(Base):
     __tablename__ = "job_descriptions"
 
     id = Column(Integer, primary_key=True, index=True)
-    owner_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    owner_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     title = Column(String(255), nullable=False)
     name = synonym("title")
     subtitle = Column(String(255), nullable=True)
     description = Column(Text, nullable=False)
     company = Column(String(255), nullable=True)
     optional_notes = Column(Text, nullable=True)
+    content_hash = Column(String(64), nullable=True, index=True)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow, nullable=True)
     is_archived = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
 
     # Relationships
     owner = relationship("User", back_populates="job_descriptions")
-    scan_results = relationship("ScanResult", back_populates="job_description", cascade="all, delete-orphan")
+    scan_results = relationship("ScanResult", back_populates="job_description")
+    snapshots = relationship("JobDescriptionSnapshot", back_populates="job_description")
+
+
+@event.listens_for(JobDescription, "before_insert")
+@event.listens_for(JobDescription, "before_update")
+def _populate_jd_content_hash(mapper, connection, target):
+    target.content_hash = compute_jd_content_hash(target.description)
+
+
+class JobDescriptionSnapshot(Base):
+    __tablename__ = "job_description_snapshots"
+
+    id = Column(Integer, primary_key=True, index=True)
+    job_description_id = Column(Integer, ForeignKey("job_descriptions.id", ondelete="SET NULL"), nullable=True, index=True)
+    owner_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    subtitle = Column(String(255), nullable=True)
+    description = Column(Text, nullable=False)
+    company = Column(String(255), nullable=True)
+    optional_notes = Column(Text, nullable=True)
+    content_hash = Column(String(64), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    # Relationships
+    job_description = relationship("JobDescription", back_populates="snapshots")
+    owner = relationship("User")
+    scan_results = relationship("ScanResult", back_populates="job_description_snapshot")
+
 
 class ScanResult(Base):
     __tablename__ = "scan_results"
 
     id = Column(Integer, primary_key=True, index=True)
-    resume_id = Column(Integer, ForeignKey("resumes.id", ondelete="CASCADE"), nullable=False)
-    job_description_id = Column(Integer, ForeignKey("job_descriptions.id", ondelete="CASCADE"), nullable=False)
+    resume_id = Column(Integer, ForeignKey("resumes.id", ondelete="CASCADE"), nullable=False, index=True)
+    job_description_id = Column(Integer, ForeignKey("job_descriptions.id", ondelete="SET NULL"), nullable=True, index=True)
+    job_description_snapshot_id = Column(Integer, ForeignKey("job_description_snapshots.id", ondelete="SET NULL"), nullable=True, index=True)
     ats_score = Column(Float, nullable=False)
     analysis_metadata = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
@@ -116,6 +159,7 @@ class ScanResult(Base):
     # Relationships
     resume = relationship("Resume", back_populates="scan_results")
     job_description = relationship("JobDescription", back_populates="scan_results")
+    job_description_snapshot = relationship("JobDescriptionSnapshot", back_populates="scan_results")
 
 class PasswordResetToken(Base):
     __tablename__ = "password_reset_tokens"

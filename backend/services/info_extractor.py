@@ -80,9 +80,9 @@ def extract_name(text: str) -> str:
 def extract_experience(text: str) -> int:
     """
     Heuristically extract total years of experience.
-    Looks for phrases like "5 years of experience", "10+ years", etc.
+    Looks for phrases like "5 years of experience", "10+ years of relevant experience", etc.
     """
-    pattern = r'(\d+)(?:\+|[\+ \w]*)\s*(?:years?|yrs?|yr)\s*(?:of\s*)?experience'
+    pattern = r'(?<!\.)\b(\d+)(?:\.\d+)?\s*\+?\s*(?:more\s+)?(?:years?|yrs?|yr)\s*(?:of\s+(?:\w+\s+){0,2})?experience'
     matches = re.finditer(pattern, text, flags=re.IGNORECASE)
     years = [int(match.group(1)) for match in matches]
     return max(years) if years else 0

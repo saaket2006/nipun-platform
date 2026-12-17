@@ -5,31 +5,27 @@ from backend.models.models import User
 from backend.models.enums import UserRole
 from backend.dependencies.auth_utils import get_password_hash
 
-def test_login_success(client, test_user):
+def test_login_deprecated_returns_410(client, test_user):
     response = client.post(
         "/api/auth/login",
         json={"email": "test@example.com", "password": "testpassword123"}
     )
-    assert response.status_code == 200
-    data = response.json()
-    assert "access_token" in data
-    assert data["token_type"] == "bearer"
+    assert response.status_code == 410
+    assert "Firebase" in response.json()["detail"]
 
-def test_login_invalid_password(client, test_user):
+def test_login_invalid_password_deprecated_returns_410(client, test_user):
     response = client.post(
         "/api/auth/login",
         json={"email": "test@example.com", "password": "wrongpassword"}
     )
-    assert response.status_code == 401
-    assert response.json()["detail"] == "Incorrect email or password"
+    assert response.status_code == 410
 
-def test_login_nonexistent_user(client):
+def test_login_nonexistent_user_deprecated_returns_410(client):
     response = client.post(
         "/api/auth/login",
         json={"email": "nonexistent@example.com", "password": "testpassword123"}
     )
-    assert response.status_code == 401
-    assert response.json()["detail"] == "Incorrect email or password"
+    assert response.status_code == 410
 from unittest.mock import patch, MagicMock
 from fastapi import HTTPException, status
 from backend.routers.auth import fetch_google_certs

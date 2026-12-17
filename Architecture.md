@@ -26,7 +26,7 @@ graph TD
    - Single Page Application (SPA) built using semantic HTML5, Vanilla JavaScript modules, and Tailwind CSS.
    - Distinct role-based interfaces:
      - **Recruiter Workspace**: Multi-resume batch screening, scoring profile selection, job description library management, candidate quick-view analysis, profile editing, and screening task history with sanitized candidate metrics.
-     - **Candidate Workspace**: Resume versioning (`V1`, `V2`...), target-role chronological progression tracking with circular score nodes and consecutive delta badges, single-resume optimization against job descriptions, ATS scoring, Explainable AI evaluation snapshot modal, and targeted remediation recommendations.
+     - **Candidate Workspace**: Resume versioning (`V1`, `V2`...), target-role chronological progression tracking with circular score nodes and consecutive delta badges, side-by-side version comparison (`/api/candidate/resumes/compare`), single-resume optimization against job descriptions, ATS scoring, Explainable AI evaluation snapshot modal, and targeted remediation recommendations.
    - Hosted on Firebase Hosting.
 
 2. **Backend API Service**
@@ -40,7 +40,7 @@ graph TD
      - **Text Extraction**: PyPDF2 / python-docx.
      - **NLP Preprocessing & Skill Extraction**: spaCy entity recognition and canonical skill ontology matching.
      - **Scoring & Ranking Engine**: Weighted hybrid scoring (skill match, semantic similarity, experience tenure, education, projects) driven by configurable scoring profiles.
-     - **Explainable AI (XAI)**: Grounded evaluation powered by Google Gemini API (with ordered multi-model resilience: `gemini-3.5-flash-lite` as primary, falling back to `gemini-2.5-flash-lite`, `gemini-flash-latest`, and deterministic rule-based fallback). Produces grounded alignment summaries, key strengths, skill gaps, and component scoring rationales.
+     - **Explainable AI (XAI)**: Grounded evaluation powered by Google Gemini API (with ordered multi-model resilience: `gemini-2.5-flash-lite` as primary, falling back to `gemini-flash-latest`, `gemini-2.5-flash`, OpenAI fallback for recommendation enhancement, and deterministic rule-based fallback). Produces grounded alignment summaries, key strengths, skill gaps, and component scoring rationales.
      - **Resume Improvement Recommendations**: Targeted actionable recommendations with estimated ATS score gains, resolved status lifecycle, and candidate acceptance tracking.
 
 ---
@@ -51,9 +51,11 @@ graph TD
   - **`users`**: User identity, role (`RECRUITER`, `CANDIDATE`, `UNASSIGNED`), Firebase UID, display name, and profile completion status.
   - **`recruiter_profiles`** & **`candidate_profiles`**: Role-specific profile attributes (company details, domain focus, career status).
   - **`job_descriptions`**: Saved job descriptions created by recruiters.
+  - **`job_description_snapshots`**: Immutable JD snapshots linked to screening tasks and scan results to preserve historical evaluation context.
   - **`scoring_profiles`**: Configurable evaluation weight profiles for distinct roles and experience levels.
   - **`screening_tasks`**: Recruiter-scoped history records storing completed screening run metadata (timestamp, job role, complete job description, resume count, and sanitized candidate ranking metrics).
   - **`resumes`** & **`scan_results`**: Normalized resume records and candidate scan results.
+  - **`password_reset_tokens`**: Short-lived hashed tokens supporting password reset verification and expiry.
 
 ---
 

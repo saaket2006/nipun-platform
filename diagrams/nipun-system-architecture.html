@@ -320,7 +320,7 @@
           <rect x="326" y="236" width="44" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
           <text x="348" y="245" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PARSER</text>
           <text x="412" y="264" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Document Extraction</text>
-          <text x="412" y="282" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">pypdf2 · docx2txt</text>
+          <text x="412" y="282" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">PyPDF2 · python-docx</text>
         </g>
 
         <!-- Node 5: spaCy NLP Pipeline (Backend NLP Node) -->
@@ -350,7 +350,7 @@
           <rect x="770" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.4)" stroke-width="0.8"/>
           <text x="784" y="113" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
           <text x="832" y="132" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Gemini XAI</text>
-          <text x="832" y="150" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">3.5/2.5 flash reasoning</text>
+          <text x="832" y="150" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">2.5 flash reasoning</text>
         </g>
 
         <!-- Node 8: Supabase PostgreSQL (Data Store Node) -->
@@ -360,7 +360,7 @@
           <rect x="590" y="368" width="48" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.4)" stroke-width="0.8"/>
           <text x="614" y="377" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">STORAGE</text>
           <text x="742" y="396" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Supabase PostgreSQL Database</text>
-          <text x="742" y="414" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">rls · candidate &amp; recruiter screening persistence</text>
+          <text x="742" y="414" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">FastAPI / SQLAlchemy isolation · candidate &amp; recruiter persistence</text>
         </g>
 
         <!-- Editorial Callout (Italic serif aside in top-right margin) -->
@@ -416,7 +416,7 @@
           <h3>Multi-Model Gemini XAI</h3>
         </div>
         <ul>
-          <li><strong>Ordered Failover:</strong> Cascades from <code>gemini-3.5-flash-lite</code> to <code>2.5-flash-lite</code>, <code>flash-latest</code>, then deterministic scoring.</li>
+          <li><strong>Ordered Failover:</strong> Cascades from <code>gemini-2.5-flash-lite</code> to <code>gemini-flash-latest</code>, <code>gemini-2.5-flash</code>, then deterministic scoring.</li>
           <li><strong>Grounded Rationales:</strong> Generates actionable candidate feedback, specific skill gap alerts, and ATS remediation.</li>
         </ul>
       </div>

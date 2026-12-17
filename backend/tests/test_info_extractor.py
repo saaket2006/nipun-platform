@@ -27,6 +27,9 @@ def test_extract_experience_edge_cases():
     assert extract_experience("15+ years experience") == 15
     assert extract_experience("My 0 years of experience") == 0
     assert extract_experience("I have twenty years of experience") == 0  # Assuming it only captures digits based on regex
+    # Non-greedy: earlier numbers on the same line must not inflate experience years
+    assert extract_experience("Managed 50 servers with 3 years of experience") == 3
+    assert extract_experience("Built 100 microservices with 4+ years of experience") == 4
 
 def test_extract_experience_case_insensitivity():
     """Test case insensitivity."""

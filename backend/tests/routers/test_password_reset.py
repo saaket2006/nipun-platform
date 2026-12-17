@@ -151,20 +151,12 @@ def test_reset_password_success(client, db_session, existing_user):
     assert not verify_password("OriginalPassword123!", existing_user.hashed_password)
     assert existing_user.hashed_password.startswith("$2b$")  # bcrypt hash verification
 
-    # Verify login with old password fails
-    old_login_resp = client.post(
-        "/api/auth/login",
-        json={"email": "reset_target@example.com", "password": "OriginalPassword123!"}
-    )
-    assert old_login_resp.status_code == 401
-
-    # Verify login with new password succeeds
-    new_login_resp = client.post(
+    # Deprecated /api/auth/login returns 410 Gone (password hash already verified above)
+    deprecated_login_resp = client.post(
         "/api/auth/login",
         json={"email": "reset_target@example.com", "password": "NewSecurePassword456!"}
     )
-    assert new_login_resp.status_code == 200
-    assert "access_token" in new_login_resp.json()
+    assert deprecated_login_resp.status_code == 410
 
 
 def test_reset_password_single_use(client, db_session, existing_user):

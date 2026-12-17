@@ -12,23 +12,23 @@
     <link rel="preload" href="assets/fonts/DMSans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/Newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Self-hosted font declarations (Newsreader, DM Sans, IBM Plex Mono) -->
-    <link rel="stylesheet" href="assets/css/tailwind.min.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/fonts.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/tokens.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/hallmark-base.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/design-tokens.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/base.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/ats.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/auth.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/onboarding.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/components.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/recruiter.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/landing.css?v=3.5">
+    <link rel="stylesheet" href="assets/css/tailwind.min.css?v=35">
+    <link rel="stylesheet" href="assets/css/fonts.css?v=35">
+    <link rel="stylesheet" href="assets/css/tokens.css?v=35">
+    <link rel="stylesheet" href="assets/css/hallmark-base.css?v=35">
+    <link rel="stylesheet" href="assets/css/design-tokens.css?v=35">
+    <link rel="stylesheet" href="assets/css/base.css?v=35">
+    <link rel="stylesheet" href="assets/css/ats.css?v=35">
+    <link rel="stylesheet" href="assets/css/auth.css?v=35">
+    <link rel="stylesheet" href="assets/css/onboarding.css?v=35">
+    <link rel="stylesheet" href="assets/css/components.css?v=35">
+    <link rel="stylesheet" href="assets/css/recruiter.css?v=35">
+    <link rel="stylesheet" href="assets/css/landing.css?v=35">
 
     <!-- Lucide Icons -->
-    <script src="assets/js/vendor/lucide.min.js"></script>
+    <script defer src="assets/js/vendor/lucide.min.js"></script>
     <!-- GSAP -->
-    <script src="assets/js/vendor/gsap.min.js"></script>
+    <script defer src="assets/js/vendor/gsap.min.js"></script>
     <!-- Early sidebar state restoration to prevent layout flash -->
     <script>
         (function() {
@@ -165,9 +165,26 @@
                                 <h2 style="font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; color: var(--color-ink); margin: 0 0 0.25rem 0;">Analysis History</h2>
                                 <p style="margin: 0; font-size: 0.875rem; color: var(--color-muted);">Past resume versions evaluated against target job descriptions.</p>
                             </div>
-                            <a href="#/candidate/screen" class="glow-btn" style="text-decoration: none; font-size: 0.8125rem; padding: 0.5rem 1.1rem; background: var(--color-forest); color: #fff; border-radius: 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem;">
-                                <span>+ Analyze New Resume</span>
-                            </a>
+                            <div class="analysis-history-actions">
+                                <div id="cand-compare-controls" class="compare-controls hidden" aria-label="Compare resume versions">
+                                    <div class="compare-select-group">
+                                        <label for="cand-compare-v1" class="compare-select-label">Baseline</label>
+                                        <select id="cand-compare-v1" class="compare-select" aria-label="Select baseline resume version"></select>
+                                    </div>
+                                    <span class="compare-vs-sep" aria-hidden="true">vs</span>
+                                    <div class="compare-select-group">
+                                        <label for="cand-compare-v2" class="compare-select-label">Target</label>
+                                        <select id="cand-compare-v2" class="compare-select" aria-label="Select target resume version"></select>
+                                    </div>
+                                    <button type="button" id="cand-compare-btn" class="compare-trigger-btn" disabled>
+                                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 3l7 7"/><path d="M16 21h5v-5"/><path d="M8 21H3v-5"/><path d="M21 21l-7-7"/><path d="M3 21l7-7"/></svg>
+                                        <span>Compare Versions</span>
+                                    </button>
+                                </div>
+                                <a href="#/candidate/screen" class="glow-btn" style="text-decoration: none; font-size: 0.8125rem; padding: 0.5rem 1.1rem; background: var(--color-forest); color: #fff; border-radius: 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem;">
+                                    <span>+ Analyze New Resume</span>
+                                </a>
+                            </div>
                         </div>
                         <div id="candidate-timeline-list" class="timeline-container">
                             <!-- Populated dynamically via candidate.js -->
@@ -433,6 +450,19 @@
 
 
 
+<!-- Candidate Resume Version Comparison Modal -->
+    <div id="cand-compare-modal" class="auth-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cand-compare-title">
+        <div class="glass-card quick-view-card compare-modal-card">
+            <div class="quick-view-header">
+                <h2 id="cand-compare-title">Version Comparison</h2>
+                <button type="button" id="close-cand-compare-btn" class="close-modal-btn" aria-label="Close comparison dialog">✕</button>
+            </div>
+            <div id="cand-compare-body" class="quick-view-body">
+                <!-- Populated dynamically via candidate.js -->
+            </div>
+        </div>
+    </div>
+
 <!-- Contact Modal -->
     <div id="contact-modal" class="auth-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cand-contact-title">
         <div class="glass-card contact-card">
@@ -452,8 +482,8 @@
     </div>
 
 
-    <script type="module" src="assets/js/app.js?v=3.5"></script>
-    <script type="module" src="assets/js/landing.js?v=3.5"></script>
+    <script type="module" src="assets/js/app.js?v=35"></script>
+    <script type="module" src="assets/js/landing.js?v=35"></script>
 </body>
 
 </html>

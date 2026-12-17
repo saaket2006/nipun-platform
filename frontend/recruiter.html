@@ -12,23 +12,23 @@
     <link rel="preload" href="assets/fonts/DMSans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/Newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Self-hosted font declarations (Newsreader, DM Sans, IBM Plex Mono) -->
-    <link rel="stylesheet" href="assets/css/tailwind.min.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/fonts.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/tokens.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/hallmark-base.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/design-tokens.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/base.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/ats.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/auth.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/onboarding.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/components.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/recruiter.css?v=3.5">
-    <link rel="stylesheet" href="assets/css/landing.css?v=3.5">
+    <link rel="stylesheet" href="assets/css/tailwind.min.css?v=35">
+    <link rel="stylesheet" href="assets/css/fonts.css?v=35">
+    <link rel="stylesheet" href="assets/css/tokens.css?v=35">
+    <link rel="stylesheet" href="assets/css/hallmark-base.css?v=35">
+    <link rel="stylesheet" href="assets/css/design-tokens.css?v=35">
+    <link rel="stylesheet" href="assets/css/base.css?v=35">
+    <link rel="stylesheet" href="assets/css/ats.css?v=35">
+    <link rel="stylesheet" href="assets/css/auth.css?v=35">
+    <link rel="stylesheet" href="assets/css/onboarding.css?v=35">
+    <link rel="stylesheet" href="assets/css/components.css?v=35">
+    <link rel="stylesheet" href="assets/css/recruiter.css?v=35">
+    <link rel="stylesheet" href="assets/css/landing.css?v=35">
 
     <!-- Lucide Icons -->
-    <script src="assets/js/vendor/lucide.min.js"></script>
+    <script defer src="assets/js/vendor/lucide.min.js"></script>
     <!-- GSAP -->
-    <script src="assets/js/vendor/gsap.min.js"></script>
+    <script defer src="assets/js/vendor/gsap.min.js"></script>
     <!-- Early sidebar state restoration to prevent layout flash -->
     <script>
         (function() {
@@ -216,7 +216,13 @@
                                     </select>
                                 </div>
                                 <div>
-                                    <label for="rec-jd-select">Job Description Library</label>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem;">
+                                        <label for="rec-jd-select" style="margin-bottom: 0;">Job Description Library</label>
+                                        <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 500; color: var(--color-muted); cursor: pointer; margin-bottom: 0;">
+                                            <input type="checkbox" id="rec-jd-include-archived" style="accent-color: var(--color-forest); cursor: pointer;">
+                                            <span>Show Archived</span>
+                                        </label>
+                                    </div>
                                     <select id="rec-jd-select" class="rec-dropdown-select">
                                         <option value="">-- Create New (No Library Item Selected) --</option>
                                     </select>
@@ -362,6 +368,8 @@
                                 <button type="button" id="btn-save-jd" class="glow-btn" style="font-size: 0.8125rem; padding: 0.5rem 1rem; background: var(--color-forest-light); border: 1px solid var(--color-forest-border); border-radius: 6px; cursor: pointer; color: var(--color-forest); font-weight: 600;">Save to Library</button>
                                 <button type="button" id="btn-update-jd" class="glow-btn hidden" style="font-size: 0.8125rem; padding: 0.5rem 1rem; background: var(--color-forest); border: 1px solid var(--color-forest); border-radius: 6px; cursor: pointer; color: #FFFFFF; font-weight: 600;">Update Saved JD</button>
                                 <button type="button" id="btn-archive-jd" class="glow-btn hidden" style="font-size: 0.8125rem; padding: 0.5rem 1rem; background: var(--color-clay-light); border: 1px solid var(--color-clay-border); border-radius: 6px; cursor: pointer; color: var(--color-clay); font-weight: 600;">Archive Selected</button>
+                                <button type="button" id="btn-restore-jd" class="glow-btn hidden" style="font-size: 0.8125rem; padding: 0.5rem 1rem; background: var(--color-forest-light); border: 1px solid var(--color-forest-border); border-radius: 6px; cursor: pointer; color: var(--color-forest); font-weight: 600;">Restore Archived JD</button>
+                                <button type="button" id="btn-delete-jd-permanent" class="glow-btn hidden" style="font-size: 0.8125rem; padding: 0.5rem 1rem; background: var(--color-clay-light); border: 1px solid var(--color-clay-border); border-radius: 6px; cursor: pointer; color: var(--color-clay); font-weight: 600;">Delete Permanently</button>
                             </div>
 
                             <div class="form-group file-upload-wrapper">
@@ -753,7 +761,7 @@
                     </label>
                     <input type="text" id="save-jd-name-input" class="auth-input" placeholder="e.g. Backend Software Engineer, Junior GenAI Developer" maxlength="100" autocomplete="off" style="width: 100%; padding: 0.65rem 0.85rem; background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 6px; color: var(--color-ink); font-size: 0.9rem;">
                     <div id="save-jd-name-warning" class="hidden" style="font-size: 0.8rem; color: var(--color-warning); margin-top: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
-                        <span>A saved JD with this name already exists. A separate entry with its own ID will be created.</span>
+                        <span>A saved JD with this name already exists. If the description matches an existing library entry, that entry will be updated; otherwise, a new entry will be created.</span>
                     </div>
                     <div id="save-jd-name-error" class="hidden" style="font-size: 0.8rem; color: var(--color-error); margin-top: 0.4rem;"></div>
                 </div>
@@ -827,8 +835,8 @@
     </div>
 
 
-    <script type="module" src="assets/js/app.js?v=3.5"></script>
-    <script type="module" src="assets/js/landing.js?v=3.5"></script>
+    <script type="module" src="assets/js/app.js?v=35"></script>
+    <script type="module" src="assets/js/landing.js?v=35"></script>
 </body>
 
 </html>

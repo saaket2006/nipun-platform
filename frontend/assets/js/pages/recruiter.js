@@ -33,21 +33,38 @@ function updateJdActionButtons() {
     const btnSaveJd = document.getElementById('btn-save-jd');
     const btnUpdateJd = document.getElementById('btn-update-jd');
     const btnArchiveJd = document.getElementById('btn-archive-jd');
+    const btnRestoreJd = document.getElementById('btn-restore-jd');
+    const btnDeleteJdPermanent = document.getElementById('btn-delete-jd-permanent');
 
     if (currentSelectedJdId) {
-        if (btnSaveJd) {
-            btnSaveJd.textContent = "💾 Save as New";
-            btnSaveJd.title = "Save current text as a new named job description";
+        const selectedJob = window.recruiterJobsList?.find(j => String(j.id) === String(currentSelectedJdId));
+        if (selectedJob?.is_archived) {
+            if (btnSaveJd) btnSaveJd.classList.add('hidden');
+            if (btnUpdateJd) btnUpdateJd.classList.add('hidden');
+            if (btnArchiveJd) btnArchiveJd.classList.add('hidden');
+            if (btnRestoreJd) btnRestoreJd.classList.remove('hidden');
+            if (btnDeleteJdPermanent) btnDeleteJdPermanent.classList.remove('hidden');
+        } else {
+            if (btnSaveJd) {
+                btnSaveJd.classList.remove('hidden');
+                btnSaveJd.textContent = "💾 Save as New";
+                btnSaveJd.title = "Save current text as a new named job description";
+            }
+            if (btnUpdateJd) btnUpdateJd.classList.remove('hidden');
+            if (btnArchiveJd) btnArchiveJd.classList.remove('hidden');
+            if (btnRestoreJd) btnRestoreJd.classList.add('hidden');
+            if (btnDeleteJdPermanent) btnDeleteJdPermanent.classList.add('hidden');
         }
-        if (btnUpdateJd) btnUpdateJd.classList.remove('hidden');
-        if (btnArchiveJd) btnArchiveJd.classList.remove('hidden');
     } else {
         if (btnSaveJd) {
+            btnSaveJd.classList.remove('hidden');
             btnSaveJd.textContent = "💾 Save to Library";
             btnSaveJd.title = "Save this job description to library with a name";
         }
         if (btnUpdateJd) btnUpdateJd.classList.add('hidden');
         if (btnArchiveJd) btnArchiveJd.classList.add('hidden');
+        if (btnRestoreJd) btnRestoreJd.classList.add('hidden');
+        if (btnDeleteJdPermanent) btnDeleteJdPermanent.classList.add('hidden');
     }
 }
 
@@ -260,9 +277,18 @@ export function initRecruiterPage() {
     // JD Library Controls & Modals
     // ==========================================
     const jdSelect = document.getElementById('rec-jd-select');
+    const includeArchivedCheckbox = document.getElementById('rec-jd-include-archived');
     const btnSaveJd = document.getElementById('btn-save-jd');
     const btnUpdateJd = document.getElementById('btn-update-jd');
     const btnArchiveJd = document.getElementById('btn-archive-jd');
+    const btnRestoreJd = document.getElementById('btn-restore-jd');
+    const btnDeleteJdPermanent = document.getElementById('btn-delete-jd-permanent');
+
+    if (includeArchivedCheckbox) {
+        includeArchivedCheckbox.addEventListener('change', () => {
+            loadJobDescriptionsDropdown(currentSelectedJdId);
+        });
+    }
 
     // Modals
     const saveJdModal = document.getElementById('save-jd-modal');
@@ -544,7 +570,7 @@ export function initRecruiterPage() {
         });
     }
 
-    // 4. Archive Selected Action
+    // 4. Archive, Restore & Permanent Delete Actions
     if (btnArchiveJd) {
         btnArchiveJd.addEventListener('click', async () => {
             if (!currentSelectedJdId) {
@@ -568,18 +594,54 @@ export function initRecruiterPage() {
         });
     }
 
-    // 5. Global Esc key & backdrop click for JD Modals
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            if (unsavedModal && !unsavedModal.classList.contains('hidden')) {
-                closeUnsavedModal();
-            } else if (saveJdModal && !saveJdModal.classList.contains('hidden')) {
-                closeSaveJdModal();
-            } else if (updateJdModal && !updateJdModal.classList.contains('hidden')) {
-                closeUpdateJdModal();
+    if (btnRestoreJd) {
+        btnRestoreJd.addEventListener('click', async () => {
+            if (!currentSelectedJdId) return;
+            const job = window.recruiterJobsList?.find(j => String(j.id) === String(currentSelectedJdId));
+            if (!job) return;
+            const name = job.name || job.title || "Untitled JD";
+            const description = (recJobDescription?.value || job.description || "").trim();
+            if (!description) {
+                alert("Job description text cannot be empty.");
+                return;
             }
-        }
-    });
+            try {
+                const formData = new FormData();
+                formData.append('title', name);
+                formData.append('name', name);
+                formData.append('description', description);
+                if (job.company) formData.append('company', job.company);
+                const res = await api.createJob(formData);
+                alert("Job description restored to active library.");
+                const restoredId = res?.id || currentSelectedJdId;
+                await loadJobDescriptionsDropdown(restoredId);
+            } catch (err) {
+                alert("Failed to restore job description: " + err.message);
+            }
+        });
+    }
+
+    if (btnDeleteJdPermanent) {
+        btnDeleteJdPermanent.addEventListener('click', async () => {
+            if (!currentSelectedJdId) return;
+            const job = window.recruiterJobsList?.find(j => String(j.id) === String(currentSelectedJdId));
+            const jdName = job ? (job.name || job.title) : null;
+            const name = jdName ? `"${jdName}"` : "this job description";
+
+            if (confirm(`Permanently delete ${name}? This action cannot be undone.`)) {
+                try {
+                    await api.deleteJob(currentSelectedJdId);
+                    alert("Job description permanently deleted.");
+                    applyJdSelection(null);
+                    await loadJobDescriptionsDropdown(null);
+                } catch (err) {
+                    alert("Failed to permanently delete job description: " + err.message);
+                }
+            }
+        });
+    }
+
+    // 5. Backdrop click for JD Modals (Escape key handled in unified listener below)
 
     [saveJdModal, updateJdModal, unsavedModal].forEach(modal => {
         if (modal) {
@@ -621,28 +683,28 @@ export function initRecruiterPage() {
                 recQuickViewModal.classList.add('hidden');
             }
         });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (unsavedModal && !unsavedModal.classList.contains('hidden')) {
-                    closeUnsavedModal();
-                    return;
-                }
-                if (updateJdModal && !updateJdModal.classList.contains('hidden')) {
-                    closeUpdateJdModal();
-                    return;
-                }
-                if (saveJdModal && !saveJdModal.classList.contains('hidden')) {
-                    closeSaveJdModal();
-                    return;
-                }
-                if (recQuickViewModal && !recQuickViewModal.classList.contains('hidden')) {
-                    recQuickViewModal.classList.add('hidden');
-                    return;
-                }
-            }
-        });
     }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (unsavedModal && !unsavedModal.classList.contains('hidden')) {
+                closeUnsavedModal();
+                return;
+            }
+            if (updateJdModal && !updateJdModal.classList.contains('hidden')) {
+                closeUpdateJdModal();
+                return;
+            }
+            if (saveJdModal && !saveJdModal.classList.contains('hidden')) {
+                closeSaveJdModal();
+                return;
+            }
+            if (recQuickViewModal && !recQuickViewModal.classList.contains('hidden')) {
+                recQuickViewModal.classList.add('hidden');
+                return;
+            }
+        }
+    });
 
     initialized = true;
 }
@@ -663,11 +725,14 @@ export async function initializeRecruiterScreen() {
 async function loadScoringProfilesDropdown() {
     const profileSelect = document.getElementById('rec-profile-select');
     if (!profileSelect) return;
+    const existingErr = document.getElementById('rec-profile-error');
+    if (existingErr) existingErr.remove();
+
     try {
         const profiles = await api.getScoringProfiles();
         window.recruiterScoringProfiles = profiles || [];
         profileSelect.innerHTML = profiles.map(p => 
-            `<option value="${p.id}" ${p.is_default ? "selected" : ""}>${p.name} (Skills: ${parseInt(p.weights.skills*100)}%, Exp: ${parseInt(p.weights.experience*100)}%)</option>`
+            `<option value="${p.id}" ${p.is_default ? "selected" : ""}>${escapeHTML(p.name)} (Skills: ${parseInt(p.weights.skills*100)}%, Exp: ${parseInt(p.weights.experience*100)}%)</option>`
         ).join("");
 
         if (!profileSelect.dataset.listenerBound) {
@@ -679,6 +744,21 @@ async function loadScoringProfilesDropdown() {
         syncScoringControlsWithSelectedProfile(true);
     } catch (err) {
         console.error("Failed to load scoring profiles:", err);
+        profileSelect.innerHTML = '<option value="">Failed to load scoring profiles</option>';
+        const errBox = document.createElement('div');
+        errBox.id = 'rec-profile-error';
+        errBox.setAttribute('role', 'alert');
+        errBox.style.cssText = 'margin-top: 0.4rem; font-size: 0.8rem; color: var(--color-error, #b91c1c); display: flex; align-items: center; gap: 0.5rem;';
+        const msgSpan = document.createElement('span');
+        msgSpan.textContent = 'Could not load scoring profiles.';
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.textContent = 'Retry';
+        retryBtn.style.cssText = 'background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.75rem; cursor: pointer; color: inherit; font-weight: 600;';
+        retryBtn.addEventListener('click', () => loadScoringProfilesDropdown());
+        errBox.appendChild(msgSpan);
+        errBox.appendChild(retryBtn);
+        profileSelect.insertAdjacentElement('afterend', errBox);
     }
 }
 
@@ -687,7 +767,8 @@ async function loadJobDescriptionsDropdown(selectedId = null) {
     if (!jdSelect) return;
     try {
         jdSelect.innerHTML = '<option value="">Loading saved job descriptions...</option>';
-        const jobs = await api.getJobs();
+        const includeArchived = Boolean(document.getElementById('rec-jd-include-archived')?.checked);
+        const jobs = await api.getJobs(includeArchived);
         window.recruiterJobsList = jobs || [];
 
         let options = '';
@@ -697,7 +778,8 @@ async function loadJobDescriptionsDropdown(selectedId = null) {
             options = '<option value="">-- Create New (No Library Item Selected) --</option>';
             options += jobs.map(j => {
                 const label = j.name || j.title || "Untitled JD";
-                return `<option value="${j.id}">${escapeHTML(label)}${j.company ? " | " + escapeHTML(j.company) : ""}</option>`;
+                const prefix = j.is_archived ? "[Archived] " : "";
+                return `<option value="${j.id}">${escapeHTML(prefix + label)}${j.company ? " | " + escapeHTML(j.company) : ""}</option>`;
             }).join("");
         }
         jdSelect.innerHTML = options;
@@ -823,6 +905,9 @@ export async function initializeRecruiterDashboard() {
     if (dashCompType && dashCompType.textContent === "...") dashCompType.textContent = "Loading...";
     if (dashHiringDomain && dashHiringDomain.textContent === "...") dashHiringDomain.textContent = "Loading...";
 
+    const existingDashErr = document.getElementById('rec-dashboard-error');
+    if (existingDashErr) existingDashErr.remove();
+
     try {
         let profile = state.getProfile();
         if (!profile) {
@@ -877,6 +962,23 @@ export async function initializeRecruiterDashboard() {
         }
         if (dashHiringDomain && (dashHiringDomain.textContent === "..." || dashHiringDomain.textContent === "Loading...")) {
             dashHiringDomain.textContent = "Unavailable";
+        }
+        const dashView = document.getElementById('rec-view-dashboard');
+        if (dashView && !document.getElementById('rec-dashboard-error')) {
+            const errBanner = document.createElement('div');
+            errBanner.id = 'rec-dashboard-error';
+            errBanner.setAttribute('role', 'alert');
+            errBanner.style.cssText = 'margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 8px; background: var(--color-clay-light, rgba(239, 68, 68, 0.1)); border: 1px solid var(--color-clay-border, rgba(239, 68, 68, 0.35)); color: var(--color-clay, #b91c1c); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem;';
+            const msg = document.createElement('span');
+            msg.textContent = 'Failed to load recruiter dashboard metrics. Please try again.';
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.textContent = 'Retry';
+            retryBtn.style.cssText = 'background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 0.25rem 0.75rem; font-size: 0.8rem; cursor: pointer; color: inherit; font-weight: 600; flex-shrink: 0;';
+            retryBtn.addEventListener('click', () => initializeRecruiterDashboard());
+            errBanner.appendChild(msg);
+            errBanner.appendChild(retryBtn);
+            dashView.prepend(errBanner);
         }
     }
 }
@@ -1688,7 +1790,7 @@ export function renderXaiContent(xaiData) {
 
         html += `
             <div class="xai-accordion-item" style="border: 1px solid var(--color-rule); border-radius: 8px; overflow: hidden; background: var(--color-paper-2);">
-                <div class="xai-accordion-header" onclick="toggleXaiAccordion(this)" style="display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1.15rem; cursor: pointer; transition: background 0.15s ease; background: var(--color-paper-2);">
+                <div class="xai-accordion-header" role="button" tabindex="0" aria-expanded="false" onclick="toggleXaiAccordion(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleXaiAccordion(this);}" style="display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1.15rem; cursor: pointer; transition: background 0.15s ease; background: var(--color-paper-2);">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
                         <span class="xai-chevron" style="font-size: 0.75rem; color: var(--color-muted); transition: transform 0.2s; display: inline-block;">&#x25B6;</span>
                         <strong style="color: var(--color-ink); font-family: var(--font-body); font-size: 0.9375rem;">${escapeHTML(compName)}</strong>
@@ -1769,11 +1871,13 @@ window.toggleXaiAccordion = (headerEl) => {
         content.classList.remove('hidden');
         if (chevron) chevron.style.transform = 'rotate(90deg)';
         headerEl.style.background = 'var(--color-paper-3)';
+        headerEl.setAttribute('aria-expanded', 'true');
     } else {
         content.style.display = 'none';
         content.classList.add('hidden');
         if (chevron) chevron.style.transform = 'rotate(0deg)';
         headerEl.style.background = 'var(--color-paper-2)';
+        headerEl.setAttribute('aria-expanded', 'false');
     }
 };
 

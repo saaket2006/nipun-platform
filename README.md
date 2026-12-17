@@ -16,13 +16,12 @@ An end-to-end, high-performance AI Hiring Intelligence Platform designed to anal
 * **Self-Hosted Offline Typography**: Localized web fonts including Newsreader serif display, DM Sans interface text, and IBM Plex Mono for scores, metrics, and tags—eliminating external font CDN latencies.
 * **GSAP-Driven Animation Engine**: Features smooth letter-by-letter headline reveals, scroll-driven storytelling timelines, and interactive feature presentations on the landing page.
 * **Interactive HTML Dashboard Mockup**: A responsive hero visual preview mockup built with mouse-coordinate tilts, live metrics, and floating badge panels.
-* **Simulated Run Playground**: An interactive sandbox allowing visitors to test PDF extraction, token classification, and semantic matching live.
 * **AI Processing Pipeline Overlay**: Displays the live status of the active pipeline stage:
-  `Resume Parsing` → `Skill Extraction` → `Semantic Matching` → `Profile Resolution` → `Scoring` → `Explainability (XAI)` → `Recommendations` → `Persistence`
+  `Resume Parsing` → `Skill Extraction` → `Semantic Matching` → `Profile Resolution` → `Scoring` → `Explainability (XAI)` → `Recommendations`
   with states: Completed (✓), Active (⬤), and Pending (○).
 
 ### ⚙️ Event-Driven Orchestration Pipeline
-Nipun carries request context via an `AnalysisContext` object carrying `request_id`, performance timings, and profile metadata across 8 decoupled stages:
+Nipun carries request context via an `AnalysisContext` object carrying `request_id`, performance timings, and profile metadata across 7 decoupled orchestration stages (plus transactional database persistence):
 1. **Resume Text Extraction**: Decodes layouts from PDF and DOCX files.
 2. **Skill Extraction**: spaCy Named Entity Recognition and custom regex-based heuristic tokens.
 3. **Semantic Matching**: Resolves aliases, acronyms (e.g. `K8s` ↔ `Kubernetes`), technology hierarchies, and industry namespaces.
@@ -30,15 +29,17 @@ Nipun carries request context via an `AnalysisContext` object carrying `request_
 5. **Adaptive Scoring**: Computes component scores based on profile coefficients.
 6. **Explanation Building (XAI)**: Generates detailed, presentation-independent reports containing reasons points were awarded or deducted.
 7. **Recommendation Building**: Generates and prioritizes actionable resume improvements with optional LLM enhancement.
-8. **Persistence Stage**: Commits records transactionally to the relational database.
 
 ### 🧠 Adaptive Scoring Profiles
-Recruiters can customize matching coefficients dynamically. Component weights are resolved per profile:
-* **Backend Developer**: Skills 45% | Experience 30% | Education 10% | Projects 15%
-* **DevOps Engineer**: Skills 45% | Experience 30% | Education 5% | Projects 20%
-* **AI Engineer**: Skills 50% | Experience 20% | Education 20% | Projects 10%
-* **Fresh Graduate**: Skills 30% | Experience 10% | Education 30% | Projects 30%
+Recruiters can customize matching coefficients dynamically. Component weights are resolved across 8 default profiles:
 * **General Software Engineer**: Skills 50% | Experience 25% | Education 15% | Projects 10%
+* **Backend Developer**: Skills 45% | Experience 30% | Education 10% | Projects 15%
+* **Frontend Developer**: Skills 40% | Experience 20% | Education 10% | Projects 30%
+* **AI Engineer**: Skills 50% | Experience 20% | Education 20% | Projects 10%
+* **Data Scientist**: Skills 40% | Experience 20% | Education 30% | Projects 10%
+* **DevOps Engineer**: Skills 45% | Experience 30% | Education 5% | Projects 20%
+* **Cybersecurity Engineer**: Skills 45% | Experience 35% | Education 10% | Projects 10%
+* **Fresh Graduate**: Skills 30% | Experience 10% | Education 30% | Projects 30%
 
 ### 🔄 Resume Versioning & Comparison Reliability
 Candidates can upload multiple versions of their resume to track score improvements:
@@ -76,21 +77,26 @@ Provides candidates with prioritized steps to improve their resumes. Tracks tran
 │       ├── recommendations/    # Resume Improvement Engine (Lifecycles & Prioritization)
 │       ├── semantic/           # Skill Namespace Mappers & Synonym Resolver
 │       ├── xai/                # Explainable Scoring Engine
-│       └── pipeline/           # 8-Stage Modular Orchestration Engine
+│       └── pipeline/           # 7-Stage Modular Orchestration Engine
 ├── frontend/
-│   ├── index.html              # Core HTML Structure, Landing page & Modals
+│   ├── index.html              # Landing Page & Auth Modals
+│   ├── recruiter.html          # Recruiter Workspace
+│   ├── candidate.html          # Candidate Workspace
+│   ├── onboarding.html         # Role Onboarding Wizard
 │   ├── assets/
 │   │   ├── css/
 │   │   │   ├── design-tokens.css # Global CSS Variables & Theme Constants
 │   │   │   ├── base.css          # Base Workspace Cards, Grids & Fonts
-│   │   │   ├── landing.css       # Custom SaaS Layouts, Speed-Lines, & Aurora Animations
+│   │   │   ├── landing.css       # Custom Landing Layouts & Animations
 │   │   │   └── tailwind.min.css  # Local Compiled & Minified Tailwind Stylesheet
 │   │   └── js/
 │   │       ├── api.js            # Fetch request handler, Token injection & Offline Banner
-│   │       ├── landing.js        # UI Event Bindings, Simulated Playground & FAQ Toggles
+│   │       ├── landing.js        # Landing UI Event Bindings & FAQ Toggles
 │   │       ├── animations.js     # GreenSock (GSAP) Entrance, Story & Stacking Timelines
 │   │       ├── loadingOverlay.js # Full-Screen Pipeline Processing Modal
-│   │       ├── app.js            # Workspace Client State & Auth Router Hooks
+│   │       ├── app.js            # Lazy-Loading Entrypoint & Auth Router Hooks
+│   │       ├── router.js         # Hash & Workspace Route Dispatcher
+│   │       ├── pages/            # Route Modules (recruiter, candidate, login, signup, onboarding)
 │   │       └── vendor/           # Localised Offline Script Libraries (GSAP, Lucide)
 ├── tailwind.config.js          # Tailwind CSS Scanning configurations
 ├── requirements.txt            # Python Dependencies
@@ -105,7 +111,7 @@ Provides candidates with prioritized steps to improve their resumes. Tracks tran
 Follow these steps to run the complete FastAPI backend and static frontend locally:
 
 ### 1. Prerequisites
-- Python 3.9+
+- Python 3.11+
 - Node.js (For local asset compiling)
 
 ### 2. Backend Environment Setup

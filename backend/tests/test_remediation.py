@@ -118,3 +118,73 @@ def test_scoring_service_reuse():
     assert ranked[1]["name"] == "Bob"
     assert ranked[1]["similarity_score"] == 65.0
     assert ranked[1]["rank"] == 2
+
+
+@pytest.mark.anyio
+async def test_screen_resumes_deduplicates_jd_skills_and_skips_recs(monkeypatch):
+    """Verify batch screen_resumes extracts JD skills once and skips recommendations when disabled."""
+    from backend.services.screening_service import screen_resumes
+    from backend.services.skill_extractor import extract_skills as real_extract_skills
+
+    jd_text = "Looking for Python and FastAPI developer."
+    extract_calls = []
+
+    def counting_extract_skills(text):
+        extract_calls.append(text)
+        return real_extract_skills(text)
+
+    monkeypatch.setattr("backend.services.screening_service.extract_skills", counting_extract_skills)
+    monkeypatch.setattr("backend.services.pipeline.stages.extract_skills", counting_extract_skills)
+
+    rec_called = False
+
+    async def fail_if_recs_called(*args, **kwargs):
+        nonlocal rec_called
+        rec_called = True
+        return []
+
+    monkeypatch.setattr("backend.services.recommendations.builder.build_resume_recommendations", fail_if_recs_called)
+
+    def make_docx(name):
+        d = docx.Document()
+        d.add_paragraph(name)
+        d.add_paragraph(f"{name.lower().replace(' ', '')}@example.com")
+        d.add_paragraph("Python, FastAPI developer with 3 years experience.")
+        b = io.BytesIO()
+        d.save(b)
+        return b.getvalue()
+
+    resumes = [
+        {"filename": "r1.docx", "content": make_docx("Cand One")},
+        {"filename": "r2.docx", "content": make_docx("Cand Two")},
+    ]
+
+    result = await screen_resumes(jd_text, resumes, include_recommendations=False)
+    assert len(result["results"]) == 2
+    assert rec_called is False
+    # JD should be extracted once, plus once per resume = 3 total calls (not 1 + 4 = 5)
+    assert extract_calls.count(jd_text) == 1
+
+
+@pytest.mark.anyio
+async def test_pipeline_skips_reparse_when_raw_text_provided(monkeypatch):
+    """Verify ResumeTextExtractionStage skips extract_text when raw_text is pre-populated."""
+    from backend.services.pipeline import stages as pipeline_stages
+
+    def fail_extract_text(*args, **kwargs):
+        raise AssertionError("extract_text should not be called when raw_text is provided")
+
+    monkeypatch.setattr(pipeline_stages, "extract_text", fail_extract_text)
+
+    pipeline = AnalysisPipeline()
+    jd = "Seeking Python developer."
+    event = await pipeline.run_analysis(
+        filename="resume.pdf",
+        content_bytes=b"dummy-bytes-not-parsed",
+        job_description=jd,
+        clean_jd=jd,
+        raw_text="John Doe\njohn@example.com\n4 years experience in Python.",
+        include_recommendations=False,
+    )
+    assert event.status == "success"
+    assert event.explanation.scoring.candidate_name == "John Doe"

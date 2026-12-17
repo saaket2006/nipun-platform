@@ -32,7 +32,7 @@ export function getCandidateRowHTML(cand) {
         }
     }
     const linkedin = cand.linkedin !== 'Not Provided' 
-        ? `<a href="${escapeHTML(linkedinUrl)}" target="_blank" class="contact-link" style="color: var(--color-forest); font-weight: 500; text-decoration: none;">${escapeHTML(cand.linkedin)}</a>`
+        ? `<a href="${escapeHTML(linkedinUrl)}" target="_blank" rel="noopener noreferrer" class="contact-link" style="color: var(--color-forest); font-weight: 500; text-decoration: none;">${escapeHTML(cand.linkedin)}</a>`
         : '<span style="opacity:0.6">LinkedIn Not Provided</span>';
 
     let githubUrl = cand.github;
@@ -42,7 +42,7 @@ export function getCandidateRowHTML(cand) {
         }
     }
     const github = cand.github !== 'Not Provided' 
-        ? `<a href="${escapeHTML(githubUrl)}" target="_blank" class="contact-link" style="color: var(--color-forest); font-weight: 500; text-decoration: none;">${escapeHTML(cand.github)}</a>`
+        ? `<a href="${escapeHTML(githubUrl)}" target="_blank" rel="noopener noreferrer" class="contact-link" style="color: var(--color-forest); font-weight: 500; text-decoration: none;">${escapeHTML(cand.github)}</a>`
         : '<span style="opacity:0.6">GitHub Not Provided</span>';
 
     return `

@@ -1,7 +1,7 @@
 
 import time
 import datetime
-from typing import Optional
+from typing import Optional, List, Any
 from sqlalchemy.orm import Session
 
 from backend.services.pipeline.context import AnalysisContext
@@ -59,7 +59,10 @@ class AnalysisPipeline:
         job_description: str,
         clean_jd: str,
         db: Optional[Session] = None,
-        context: Optional[AnalysisContext] = None
+        context: Optional[AnalysisContext] = None,
+        raw_text: str = "",
+        jd_skills_objs: Optional[List[Any]] = None,
+        include_recommendations: Optional[bool] = None,
     ) -> RecommendationBuiltEvent:
         """Runs stages 1 through 7 of the analysis pipeline."""
         if context is None:
@@ -70,12 +73,18 @@ class AnalysisPipeline:
         self.profile_stage.db = db
 
         # Stage 1: Extraction
-        context.event = ResumeExtractedEvent(
+        extraction_event = ResumeExtractedEvent(
             filename=filename,
             content_bytes=content_bytes,
             job_description=job_description,
             clean_jd=clean_jd
         )
+        if raw_text:
+            extraction_event.raw_text = raw_text
+        if jd_skills_objs is not None:
+            extraction_event.jd_skills_objs = jd_skills_objs
+
+        context.event = extraction_event
         context = await self.run_stage_with_metrics(self.extraction_stage, context)
 
         # Stage 2: Skill Extraction
@@ -93,7 +102,21 @@ class AnalysisPipeline:
         # Stage 6: Explanation Building
         context = await self.run_stage_with_metrics(self.explanation_stage, context)
 
-        # Stage 7: Recommendation Building
-        context = await self.run_stage_with_metrics(self.recommendation_stage, context)
+        # Stage 7: Recommendation Building (skip when disabled, e.g., recruiter batch)
+        should_include_recs = (
+            include_recommendations
+            if include_recommendations is not None
+            else context.configuration.get("include_recommendations", True)
+        )
+        if should_include_recs:
+            context = await self.run_stage_with_metrics(self.recommendation_stage, context)
+        else:
+            context.event = RecommendationBuiltEvent(context.event)
+            context.metrics["RecommendationBuildingStage"] = {
+                "start_time": datetime.datetime.utcnow().isoformat() + "Z",
+                "end_time": datetime.datetime.utcnow().isoformat() + "Z",
+                "duration_ms": 0,
+                "status": "skipped",
+            }
 
         return context.event

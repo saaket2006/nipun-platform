@@ -45,12 +45,38 @@ def test_get_current_user_dev_transition_linking(db_session):
     with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify:
         mock_verify.return_value = {
             "uid": "firebase_uid_legacy_456",
-            "email": "LEGACY@EXAMPLE.COM"  # Case-insensitive check
+            "email": "LEGACY@EXAMPLE.COM",  # Case-insensitive check
+            "email_verified": True,
         }
         resolved_user = get_current_user(token="valid_token", db=db_session)
         assert resolved_user.id == legacy_user.id
         assert resolved_user.firebase_uid == "firebase_uid_legacy_456"
         assert resolved_user.email == "legacy@example.com"
+
+
+def test_get_current_user_unverified_email_does_not_link(db_session):
+    """Verifies that an unverified Firebase email claim CANNOT link to an existing legacy User row."""
+    legacy_user = User(
+        firebase_uid=None,
+        email="victim@example.com",
+        role=UserRole.RECRUITER,
+        profile_completed=True
+    )
+    db_session.add(legacy_user)
+    db_session.commit()
+
+    with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify:
+        mock_verify.return_value = {
+            "uid": "attacker_uid_123",
+            "email": "victim@example.com",
+            "email_verified": False,
+        }
+        with pytest.raises(HTTPException) as exc_info:
+            get_current_user(token="valid_token", db=db_session)
+        assert exc_info.value.status_code == 403
+
+    db_session.refresh(legacy_user)
+    assert legacy_user.firebase_uid is None
 
 
 def test_get_current_user_no_email_claim_does_not_link(db_session):

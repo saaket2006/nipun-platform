@@ -1,6 +1,7 @@
 import { API_BASE, API_ENDPOINTS } from './constants.js';
 import * as state from './state.js';
-import { auth, signOut } from './firebase-init.js?v=5';
+import { auth, signOut } from './firebase-init.js';
+import { escapeHTML } from './utils.js';
 
 /**
  * Shared HTTP request helper with dynamic Firebase ID token resolution,
@@ -233,7 +234,7 @@ function showOfflineBanner(message) {
     }
     const textSpan = document.getElementById("offline-warning-text");
     if (textSpan) {
-        textSpan.innerHTML = `&#x26A0;&#xFE0F; ${message}`;
+        textSpan.innerHTML = `&#x26A0;&#xFE0F; ${escapeHTML(message)}`;
     }
 }
 
@@ -414,6 +415,19 @@ export async function getCandidateResumes() {
  */
 export async function getCandidateResumeDetails(resumeId) {
     return request(`${API_ENDPOINTS.CANDIDATE_RESUMES}/${resumeId}`, {
+        method: "GET"
+    });
+}
+
+/**
+ * GET /api/candidate/resumes/compare?v1=...&v2=...
+ */
+export async function compareCandidateResumes(v1, v2) {
+    const params = new URLSearchParams({
+        v1: String(v1),
+        v2: String(v2)
+    });
+    return request(`${API_ENDPOINTS.CANDIDATE_RESUMES}/compare?${params.toString()}`, {
         method: "GET"
     });
 }

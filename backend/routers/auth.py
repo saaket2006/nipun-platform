@@ -45,7 +45,7 @@ def signup(request: Request, user_in: UserCreate, db: Session = Depends(get_db))
     user = User(
         email=user_in.email,
         hashed_password=hashed_pwd,
-        role=user_in.role or UserRole.UNASSIGNED,
+        role=UserRole.UNASSIGNED,
         profile_completed=False
     )
     db.add(user)
@@ -54,28 +54,15 @@ def signup(request: Request, user_in: UserCreate, db: Session = Depends(get_db))
     logger.info("Successfully registered user: %s with profile_completed: False and role: %s", user.email, user.role)
     return user
 
-@router.post("/login", response_model=Token)
+@router.post("/login", status_code=status.HTTP_410_GONE)
 @limiter.limit("15/minute")
 def login(request: Request, credentials: UserLogin, db: Session = Depends(get_db)):
-    """Authenticates a user and issues a JWT token containing email and role."""
-    logger.info("Login attempt for email: %s", credentials.email)
-    user = db.query(User).filter(User.email == credentials.email).first()
-    if not user or not verify_password(credentials.password, user.hashed_password):
-        logger.warning("Login failed: invalid credentials for email %s", credentials.email)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    
-    # Generate token (role can be None/UNASSIGNED if profile not completed)
-    access_token_expires = timedelta(minutes=settings.JWT_EXPIRY_MINUTES)
-    access_token = create_access_token(
-        data={"sub": user.email, "role": user.role.value if user.role else None},
-        expires_delta=access_token_expires
+    """Deprecated legacy HS256 login endpoint. Standardized on Firebase Authentication."""
+    logger.warning("Deprecated /api/auth/login called for email: %s", credentials.email)
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE,
+        detail="Legacy password login is deprecated. Please authenticate using Firebase Authentication.",
     )
-    logger.info("Successfully authenticated user %s. Issuing token...", user.email)
-    return {"access_token": access_token, "token_type": "bearer"}
 
 @router.get("/me", response_model=UserResponse)
 def get_me(current_user: User = Depends(get_current_user)):
@@ -146,52 +133,22 @@ def verify_firebase_token(id_token: str) -> dict:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Google token has expired")
     except pyjwt.InvalidTokenError as e:
         logger.error("Firebase token validation failed: %s", e)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid Google token: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
     except HTTPException as he:
         raise he
     except Exception as e:
         logger.error("Unexpected token verification error: %s", e)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Token verification failed: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Token verification failed")
 
-@router.post("/google", response_model=Token)
+@router.post("/google", status_code=status.HTTP_410_GONE)
 @limiter.limit("15/minute")
 def google_login(request: Request, payload: GoogleLoginRequest, db: Session = Depends(get_db)):
-    """Verifies Firebase Google ID Token and issues a local backend JWT token."""
-    logger.info("Google/Firebase login attempt")
-    try:
-        google_user = verify_firebase_token(payload.id_token)
-        email = google_user.get("email")
-        if not email:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Google token missing email claim")
-            
-        # Check if user exists, else register
-        user = db.query(User).filter(User.email == email).first()
-        if not user:
-            logger.info("Registering new user via Google Sign-In: %s", email)
-            user = User(
-                email=email,
-                hashed_password="",  # Empty password since authenticated via Google
-                role=UserRole.UNASSIGNED,
-                profile_completed=False
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-        else:
-            logger.info("User logged in via Google: %s", email)
-            
-        # Generate token
-        access_token_expires = timedelta(minutes=settings.JWT_EXPIRY_MINUTES)
-        access_token = create_access_token(
-            data={"sub": user.email, "role": user.role.value if user.role else None},
-            expires_delta=access_token_expires
-        )
-        return {"access_token": access_token, "token_type": "bearer"}
-    except HTTPException as he:
-        raise he
-    except Exception as e:
-        logger.error("Google auth handler failed: %s", e)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    """Deprecated legacy HS256 Google login endpoint. Standardized on Firebase Authentication."""
+    logger.warning("Deprecated /api/auth/google endpoint called")
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE,
+        detail="Legacy Google login endpoint is deprecated. Please authenticate using Firebase Authentication and pass the Firebase ID token as a Bearer token.",
+    )
 
 
 @router.post("/forgot-password", response_model=ForgotPasswordResponse)

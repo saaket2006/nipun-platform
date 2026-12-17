@@ -1,16 +1,41 @@
 import logging
 from typing import Optional
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
-from sqlalchemy.orm import Session, joinedload
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, Request, Query
+from starlette.concurrency import run_in_threadpool
+from sqlalchemy.orm import Session, joinedload, defer
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
+from backend.config import settings
+from backend.limiter import limiter
 from backend.dependencies.auth_deps import require_candidate
 from backend.database.database import get_db
-from backend.models.models import User, Resume, JobDescription, ScanResult, CandidateProfile
+from backend.models.models import (
+    User,
+    Resume,
+    JobDescription,
+    JobDescriptionSnapshot,
+    ScanResult,
+    CandidateProfile,
+    compute_jd_content_hash,
+)
 from backend.models.enums import ResumeStatus
-from backend.services.document_service import extract_text as parse_document_text
+from backend.services.document_service import (
+    extract_text as parse_document_text,
+    read_upload_bounded,
+    FileTooLargeError,
+)
 from backend.services.screening_service import screen_resumes
 from backend.services.metadata_builder import build_analysis_metadata
-from backend.schemas.schemas import CandidateProfileUpdate, UserProfileResponse
+from backend.schemas.schemas import (
+    CandidateProfileUpdate,
+    UserProfileResponse,
+    ResumeLabelUpdate,
+    ComparisonComponentScore,
+    ResumeComparisonSummary,
+    ComponentScoreDelta,
+    ResumeComparisonResponse,
+)
 import time
 
 logger = logging.getLogger("resume_screener")
@@ -23,7 +48,9 @@ def candidate_status():
     return {"status": "candidate service is active"}
 
 @router.post("/process")
+@limiter.limit(settings.RATE_LIMIT)
 async def process_candidate_resume(
+    request: Request,
     job_description: str = Form(...),
     resume: UploadFile = File(...),
     label: Optional[str] = Form(None),
@@ -37,7 +64,7 @@ async def process_candidate_resume(
     """
     logger.info("Candidate endpoint called by user: %s", current_user.email)
 
-    if not job_description:
+    if not job_description or not job_description.strip():
         raise HTTPException(status_code=400, detail="Job description is required")
         
     if not resume or not resume.filename:
@@ -45,40 +72,55 @@ async def process_candidate_resume(
 
     filename = resume.filename
     try:
-        content = await resume.read()
+        content = await read_upload_bounded(resume)
+    except FileTooLargeError as e:
+        logger.warning("Candidate upload rejected (file too large): %s", e)
+        raise HTTPException(status_code=413, detail="Uploaded file exceeds maximum allowed size")
+    except ValueError as e:
+        logger.warning("Candidate upload rejected (invalid format): %s", e)
+        raise HTTPException(status_code=400, detail="Unsupported file format. Only PDF and DOCX files are allowed.")
     except Exception as e:
         logger.error("Failed to read candidate resume file: %s", e)
         raise HTTPException(status_code=400, detail="Unreadable resume file")
 
     start_time = time.time()
     try:
-        # 1. Parse/Extract text from resume
-        raw_text = parse_document_text(content, filename)
+        # 1. Parse/Extract text from resume (offloaded to threadpool)
+        raw_text = await run_in_threadpool(parse_document_text, content, filename)
+        if not raw_text or not raw_text.strip():
+            raise ValueError("Extracted resume text is empty")
     except ValueError as e:
         logger.error("Resume extraction failed: %s", e)
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Unable to extract text from the uploaded resume. Please ensure it is a valid PDF or DOCX file.")
 
     try:
-        # 2. Run screening using existing ATS service
-        resumes_data = [{"filename": filename, "content": content}]
+        # 2. Run screening using existing ATS service (pass pre-extracted raw_text to avoid double-parse)
+        resumes_data = [{"filename": filename, "content": content, "raw_text": raw_text}]
         results = await screen_resumes(job_description, resumes_data)
         
         elapsed_ms = int((time.time() - start_time) * 1000)
 
-        # Verify result exists
-        if not results.get("results"):
+        # Verify result exists and succeeded
+        if not results.get("results") or results["results"][0].get("status") == "error":
             raise HTTPException(status_code=400, detail="Parsing failed to generate valid results")
             
         candidate_result = results["results"][0]
 
-        # Determine version
-        profile = db.query(CandidateProfile).filter(CandidateProfile.user_id == current_user.id).first()
+        # Determine version atomically
+        profile = (
+            db.query(CandidateProfile)
+            .filter(CandidateProfile.user_id == current_user.id)
+            .with_for_update()
+            .first()
+        )
         if profile:
             profile.resume_version_counter += 1
+            db.flush()
             version = profile.resume_version_counter
         else:
             # Fallback if profile doesn't exist
-            version = 1
+            max_ver = db.query(func.max(Resume.version)).filter(Resume.candidate_id == current_user.id).scalar()
+            version = (max_ver or 0) + 1
 
         # Default label if not provided
         if not label or not label.strip():
@@ -88,38 +130,65 @@ async def process_candidate_resume(
             label_val = label.strip()
             label_source_val = "USER"
 
-        # 3. Create database records
-        # Derive a clean, readable title from the job description (up to 250 chars)
+        # 3. Create or reuse JobDescription (deduplicated per owner via content_hash / stripped description)
         jd_clean = job_description.strip()
-        lines = [l.strip() for l in jd_clean.splitlines() if l.strip()]
-        first_line = lines[0] if lines else "Target Job Description"
-        derived_title = first_line[:247] + "..." if len(first_line) > 250 else first_line
-
-        # Save Job Description
-        jd_model = JobDescription(
-            owner_id=current_user.id,
-            title=derived_title,
-            description=job_description
+        jd_hash = compute_jd_content_hash(jd_clean)
+        jd_model = (
+            db.query(JobDescription)
+            .filter(
+                JobDescription.owner_id == current_user.id,
+                (JobDescription.content_hash == jd_hash)
+                | (JobDescription.description == jd_clean)
+                | (JobDescription.description == job_description),
+            )
+            .first()
         )
-        db.add(jd_model)
-        db.flush()
+        if not jd_model:
+            lines = [l.strip() for l in jd_clean.splitlines() if l.strip()]
+            first_line = lines[0] if lines else "Target Job Description"
+            derived_title = first_line[:247] + "..." if len(first_line) > 250 else first_line
+
+            jd_model = JobDescription(
+                owner_id=current_user.id,
+                title=derived_title,
+                description=jd_clean,
+                content_hash=jd_hash,
+            )
+            db.add(jd_model)
+            db.flush()
 
         from backend.services.pipeline import PersistenceStage
-        
+
         persist_stage = PersistenceStage(db)
-        persistence_result = persist_stage.execute(
-            candidate_result["pipeline_context"],
-            candidate_id=current_user.id,
-            version=version,
-            label=label_val,
-            label_source=label_source_val,
-            job_description_id=jd_model.id,
-            ats_score=candidate_result["similarity_score"],
-            elapsed_ms=elapsed_ms
-        )
+        persistence_result = None
+        for attempt in range(3):
+            try:
+                with db.begin_nested():
+                    persistence_result = persist_stage.execute(
+                        candidate_result["pipeline_context"],
+                        candidate_id=current_user.id,
+                        version=version,
+                        label=label_val,
+                        label_source=label_source_val,
+                        job_description_id=jd_model.id,
+                        ats_score=candidate_result["similarity_score"],
+                        elapsed_ms=elapsed_ms
+                    )
+                break
+            except IntegrityError:
+                if attempt == 2:
+                    raise
+                max_ver = db.query(func.max(Resume.version)).filter(Resume.candidate_id == current_user.id).scalar()
+                version = (max_ver or 0) + 1
+                if profile:
+                    profile.resume_version_counter = max(profile.resume_version_counter, version)
+                    db.flush()
+                if label_source_val == "SYSTEM":
+                    label_val = f"Version {version}"
         
         if persistence_result.status != "success":
-            raise HTTPException(status_code=500, detail=persistence_result.error_message)
+            logger.error("Candidate persistence failed: %s", persistence_result.error_message)
+            raise HTTPException(status_code=500, detail="Internal server error while saving screening results")
             
         db.commit()
         
@@ -153,7 +222,8 @@ async def process_candidate_resume(
         raise
     except ValueError as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.warning("Candidate screening validation error: %s", e)
+        raise HTTPException(status_code=400, detail="Invalid input or unreadable resume file")
     except Exception as e:
         db.rollback()
         logger.exception("Error during candidate screening:")
@@ -170,7 +240,11 @@ def get_candidate_resumes(
     logger.info("Candidate resumes list requested for user: %s", current_user.email)
     resumes = (
         db.query(Resume)
-        .options(joinedload(Resume.scan_results).joinedload(ScanResult.job_description))
+        .options(
+            defer(Resume.extracted_text),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description_snapshot),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description),
+        )
         .filter(Resume.candidate_id == current_user.id, Resume.status == ResumeStatus.ACTIVE)
         .order_by(Resume.version.desc())
         .all()
@@ -186,9 +260,10 @@ def get_candidate_resumes(
             scan = r.scan_results[0]
             score = scan.ats_score
             meta = scan.analysis_metadata or {}
-            if scan.job_description:
-                jd_title = scan.job_description.title
-                jd_summary = scan.job_description.description[:100] + ("..." if len(scan.job_description.description) > 100 else "")
+            jd_source = scan.job_description_snapshot or scan.job_description
+            if jd_source:
+                jd_title = jd_source.title
+                jd_summary = jd_source.description[:100] + ("..." if len(jd_source.description) > 100 else "")
         response_data.append({
             "id": r.id,
             "version": r.version,
@@ -207,6 +282,189 @@ def get_candidate_resumes(
 
     return response_data
 
+
+def _extract_xai_components(meta: dict) -> list[ComparisonComponentScore]:
+    """Extract structured component scores from XAI metadata with legacy category fallback."""
+    xai_block = meta.get("xai") or {}
+    raw_components = xai_block.get("components") or []
+    if raw_components:
+        result = []
+        for comp in raw_components:
+            if not isinstance(comp, dict) or not comp.get("name"):
+                continue
+            result.append(
+                ComparisonComponentScore(
+                    name=str(comp["name"]),
+                    raw_score=round(float(comp.get("raw_score") or 0.0), 2),
+                    weight=float(comp.get("weight") or 0.0),
+                    weighted_score=round(float(comp.get("weighted_score") or 0.0), 2),
+                    status=comp.get("status"),
+                )
+            )
+        if result:
+            return result
+
+    score_categories = meta.get("score", {}).get("categories", {})
+    legacy_specs = [
+        ("Technical Skills", "skill_score", 0.50),
+        ("Work Experience", "experience_score", 0.25),
+        ("Education", "education_score", 0.15),
+        ("Projects", "projects_score", 0.10),
+    ]
+    components = []
+    for label, key, weight in legacy_specs:
+        raw_val = score_categories.get(key) if key in score_categories else meta.get(key, 0.0)
+        raw_num = round(float(raw_val or 0.0), 2)
+        components.append(
+            ComparisonComponentScore(
+                name=label,
+                raw_score=raw_num,
+                weight=weight,
+                weighted_score=round(raw_num * weight, 2),
+                status=None,
+            )
+        )
+    return components
+
+
+def _build_comparison_summary(resume: Resume) -> tuple[ResumeComparisonSummary, str, Optional[str], Optional[int]]:
+    """Build ResumeComparisonSummary and JD identity metadata for a candidate resume."""
+    scan = resume.scan_results[0] if resume.scan_results else None
+    ats_score = round(float(scan.ats_score), 2) if scan and scan.ats_score is not None else 0.0
+    meta = (scan.analysis_metadata or {}) if scan else {}
+    skills_info = meta.get("skills", {})
+
+    extracted_skills = list(skills_info.get("extracted") or meta.get("extracted_skills") or [])
+    matched_skills = list(skills_info.get("matched") or meta.get("matched_skills") or [])
+    missing_skills = list(skills_info.get("missing") or meta.get("missing_skills") or [])
+
+    jd_source = (scan.job_description_snapshot or scan.job_description) if scan else None
+    jd_title = (jd_source.title if jd_source and jd_source.title else "").strip() or "General Evaluation"
+    jd_desc = (jd_source.description if jd_source and jd_source.description else "").strip()
+    jd_hash = getattr(jd_source, "content_hash", None) if jd_source else None
+    jd_id = scan.job_description_id if scan else None
+
+    summary = ResumeComparisonSummary(
+        id=resume.id,
+        version=resume.version,
+        label=resume.label or f"Version {resume.version}",
+        original_filename=resume.original_filename,
+        created_at=resume.uploaded_at,
+        ats_score=ats_score,
+        jd_title=jd_title,
+        matched_skills=matched_skills,
+        missing_skills=missing_skills,
+        extracted_skills=extracted_skills,
+        xai_components=_extract_xai_components(meta),
+    )
+    return summary, jd_desc, jd_hash, jd_id
+
+
+@router.get("/resumes/compare", response_model=ResumeComparisonResponse)
+def compare_candidate_resumes(
+    v1: Optional[int] = Query(None, description="Baseline resume ID"),
+    v2: Optional[int] = Query(None, description="Target resume ID"),
+    resume_id_1: Optional[int] = Query(None, description="Alias for baseline resume ID"),
+    resume_id_2: Optional[int] = Query(None, description="Alias for target resume ID"),
+    current_user: User = Depends(require_candidate),
+    db: Session = Depends(get_db),
+):
+    """
+    Compares two active resume versions owned by the authenticated candidate.
+    Returns score delta, component-level deltas, skill diff, and JD match context.
+    """
+    baseline_id = v1 if v1 is not None else resume_id_1
+    target_id = v2 if v2 is not None else resume_id_2
+
+    if baseline_id is None or target_id is None:
+        raise HTTPException(status_code=422, detail="Both v1 and v2 resume IDs are required")
+    if baseline_id == target_id:
+        raise HTTPException(status_code=400, detail="Cannot compare a resume version with itself")
+
+    resumes = (
+        db.query(Resume)
+        .options(
+            defer(Resume.extracted_text),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description_snapshot),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description),
+        )
+        .filter(
+            Resume.id.in_([baseline_id, target_id]),
+            Resume.candidate_id == current_user.id,
+            Resume.status == ResumeStatus.ACTIVE,
+        )
+        .all()
+    )
+
+    by_id = {r.id: r for r in resumes}
+    baseline_resume = by_id.get(baseline_id)
+    target_resume = by_id.get(target_id)
+    if not baseline_resume or not target_resume:
+        raise HTTPException(status_code=404, detail="One or both resume versions were not found")
+
+    baseline_summary, base_desc, base_hash, base_jd_id = _build_comparison_summary(baseline_resume)
+    target_summary, targ_desc, targ_hash, targ_jd_id = _build_comparison_summary(target_resume)
+
+    if base_hash and targ_hash:
+        same_jd = base_hash == targ_hash
+    elif base_desc and targ_desc:
+        same_jd = base_desc == targ_desc
+    elif base_jd_id is not None and targ_jd_id is not None:
+        same_jd = base_jd_id == targ_jd_id
+    else:
+        same_jd = False
+
+    base_matched_map = {s.strip().lower(): s for s in baseline_summary.matched_skills if s and s.strip()}
+    targ_matched_map = {s.strip().lower(): s for s in target_summary.matched_skills if s and s.strip()}
+    gained_skills = [s for k, s in targ_matched_map.items() if k not in base_matched_map]
+    lost_skills = [s for k, s in base_matched_map.items() if k not in targ_matched_map]
+
+    base_missing_map = {s.strip().lower(): s for s in baseline_summary.missing_skills if s and s.strip()}
+    targ_missing_map = {s.strip().lower(): s for s in target_summary.missing_skills if s and s.strip()}
+    resolved_missing_skills = [s for k, s in base_missing_map.items() if k not in targ_missing_map]
+    remaining_missing_skills = list(targ_missing_map.values())
+
+    base_comp_map = {c.name: c for c in baseline_summary.xai_components}
+    targ_comp_map = {c.name: c for c in target_summary.xai_components}
+    ordered_names = list(base_comp_map.keys())
+    for name in targ_comp_map.keys():
+        if name not in base_comp_map:
+            ordered_names.append(name)
+
+    component_deltas = []
+    for name in ordered_names:
+        bc = base_comp_map.get(name)
+        tc = targ_comp_map.get(name)
+        b_raw = bc.raw_score if bc else None
+        t_raw = tc.raw_score if tc else None
+        b_weighted = bc.weighted_score if bc else None
+        t_weighted = tc.weighted_score if tc else None
+        component_deltas.append(
+            ComponentScoreDelta(
+                name=name,
+                baseline_raw_score=b_raw,
+                target_raw_score=t_raw,
+                raw_delta=round(t_raw - b_raw, 2) if (t_raw is not None and b_raw is not None) else None,
+                baseline_weighted_score=b_weighted,
+                target_weighted_score=t_weighted,
+                weighted_delta=round(t_weighted - b_weighted, 2) if (t_weighted is not None and b_weighted is not None) else None,
+                weight=tc.weight if tc else (bc.weight if bc else 0.0),
+            )
+        )
+
+    return ResumeComparisonResponse(
+        baseline=baseline_summary,
+        target=target_summary,
+        score_delta=round(target_summary.ats_score - baseline_summary.ats_score, 2),
+        component_deltas=component_deltas,
+        gained_skills=gained_skills,
+        lost_skills=lost_skills,
+        resolved_missing_skills=resolved_missing_skills,
+        remaining_missing_skills=remaining_missing_skills,
+        same_jd=same_jd,
+    )
+
+
 @router.get("/resumes/{resume_id}")
 def get_candidate_resume_details(
     resume_id: int,
@@ -219,6 +477,10 @@ def get_candidate_resume_details(
     logger.info("Candidate resume details requested for resume ID %d, user: %s", resume_id, current_user.email)
     resume = (
         db.query(Resume)
+        .options(
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description_snapshot),
+            joinedload(Resume.scan_results).joinedload(ScanResult.job_description),
+        )
         .filter(Resume.id == resume_id, Resume.candidate_id == current_user.id, Resume.status == ResumeStatus.ACTIVE)
         .first()
     )
@@ -234,8 +496,9 @@ def get_candidate_resume_details(
     score_categories = meta.get("score", {}).get("categories", {})
     skills_info = meta.get("skills", {})
 
-    raw_jd_title = scan.job_description.title if scan and scan.job_description else ""
-    raw_jd_desc = scan.job_description.description if scan and scan.job_description else ""
+    jd_source = (scan.job_description_snapshot or scan.job_description) if scan else None
+    raw_jd_title = jd_source.title if jd_source else ""
+    raw_jd_desc = jd_source.description if jd_source else ""
 
     # Heal legacy truncated titles (e.g., old entries truncated to 50 chars + "...")
     if raw_jd_title and raw_jd_title.endswith("...") and raw_jd_desc:
@@ -307,7 +570,7 @@ def delete_candidate_resume(
 @router.put("/resumes/{resume_id}/label")
 def update_candidate_resume_label(
     resume_id: int,
-    payload: dict,
+    payload: ResumeLabelUpdate,
     current_user: User = Depends(require_candidate),
     db: Session = Depends(get_db)
 ):
@@ -323,11 +586,7 @@ def update_candidate_resume_label(
     if not resume:
         raise HTTPException(status_code=404, detail="Resume version not found")
 
-    new_label = payload.get("label")
-    if not new_label or not new_label.strip():
-        raise HTTPException(status_code=400, detail="Label cannot be empty")
-
-    resume.label = new_label.strip()
+    resume.label = payload.label
     resume.label_source = "USER"
     db.commit()
     return {"message": "Label updated successfully", "label": resume.label}
@@ -382,6 +641,7 @@ def update_recommendation_status(
     # 1. Fetch the resume and verify candidate ownership
     resume = (
         db.query(Resume)
+        .options(joinedload(Resume.scan_results))
         .filter(Resume.id == resume_id, Resume.candidate_id == current_user.id, Resume.status == ResumeStatus.ACTIVE)
         .first()
     )

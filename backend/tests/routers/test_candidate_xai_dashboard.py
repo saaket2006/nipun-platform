@@ -81,7 +81,7 @@ def test_candidate_stats_empty_dashboard(client, candidate_a):
         assert data.get("latest_ats_score") is None
 
 
-def test_candidate_process_resume_with_grounded_xai_and_persistence(client, db_session, candidate_a):
+def test_candidate_process_resume_with_grounded_xai_and_persistence(client, db_session, candidate_a, monkeypatch):
     """
     Candidate submitting resume and JD generates grounded XAI insights,
     persists scan and resume, and returns structured result with XAI and recommendations.
@@ -107,6 +107,7 @@ def test_candidate_process_resume_with_grounded_xai_and_persistence(client, db_s
 
     dummy_pdf_bytes = b"dummy content"
     resume_text = "John Doe\njohn@example.com\nPython, FastAPI, Docker, SQL\n4 years of experience\nBachelor of Science in Computer Science\nDeveloped REST APIs with FastAPI and Docker"
+    monkeypatch.setenv("GEMINI_API_KEY", "test-api-key")
 
     with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify, \
          patch("backend.routers.candidate.parse_document_text", return_value=resume_text), \
@@ -175,7 +176,7 @@ def test_candidate_process_resume_with_grounded_xai_and_persistence(client, db_s
         assert scan.analysis_metadata["xai"]["source"] == "GEMINI"
 
 
-def test_candidate_dashboard_stats_and_history_lifecycle(client, db_session, candidate_a, candidate_b):
+def test_candidate_dashboard_stats_and_history_lifecycle(client, db_session, candidate_a, candidate_b, monkeypatch):
     """
     Verifies that after screening, stats and history return fresh authoritative data,
     versions are numbered and ordered, and data is strictly isolated between candidates.
@@ -184,6 +185,7 @@ def test_candidate_dashboard_stats_and_history_lifecycle(client, db_session, can
     resume_text_v1 = "Python Developer with 2 years experience and Docker skills"
     resume_text_v2 = "Senior Python Developer with 5 years experience, FastAPI and Docker"
     resume_text_b = "Java Developer with Spring Boot and AWS"
+    monkeypatch.setenv("GEMINI_API_KEY", "test-api-key")
 
     with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify, \
          patch("backend.services.xai.gemini_explainer._call_gemini_content", side_effect=Exception("Gemini Offline")):
@@ -331,4 +333,266 @@ def test_candidate_job_description_title_non_truncation_and_legacy_healing(clien
         healed_detail = healed_res.json()
         assert healed_detail["job_description"]["title"] == long_title
         assert not healed_detail["job_description"]["title"].endswith("...")
+
+
+def test_candidate_jd_deduplication_and_snapshot_immutability(client, candidate_a, db_session):
+    """
+    Verify candidate /process deduplicates identical JDs per owner and links immutable JobDescriptionSnapshot,
+    so editing or deleting the JobDescription does not alter historical resume details.
+    """
+    from backend.models.models import JobDescriptionSnapshot
+
+    jd_text = "Staff Platform Engineer\n\nBuild resilient distributed systems with Python and Kubernetes."
+    resume_bytes = b"%PDF-1.4 Fake PDF Content"
+
+    with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify, \
+         patch("backend.routers.candidate.parse_document_text", return_value="Python Kubernetes Docker"), \
+         patch("backend.services.pipeline.stages.extract_text", return_value="Python Kubernetes Docker"):
+
+        mock_verify.return_value = {"uid": candidate_a.firebase_uid, "email": candidate_a.email}
+
+        r1 = client.post(
+            "/api/candidate/process",
+            headers={"Authorization": "Bearer valid_token"},
+            data={"job_description": jd_text, "label": "Run 1"},
+            files={"resume": ("r1.pdf", io.BytesIO(resume_bytes), "application/pdf")},
+        )
+        assert r1.status_code == 200, r1.text
+        resume_id_1 = r1.json()["results"][0]["resume_id"]
+
+        r2 = client.post(
+            "/api/candidate/process",
+            headers={"Authorization": "Bearer valid_token"},
+            data={"job_description": f"  {jd_text}  ", "label": "Run 2"},
+            files={"resume": ("r2.pdf", io.BytesIO(resume_bytes), "application/pdf")},
+        )
+        assert r2.status_code == 200, r2.text
+        assert r2.json()["results"][0]["version"] == 2
+
+        # Only 1 JobDescription and 1 JobDescriptionSnapshot should exist for this owner + content
+        jds = db_session.query(JobDescription).filter(JobDescription.owner_id == candidate_a.id).all()
+        snaps = db_session.query(JobDescriptionSnapshot).filter(JobDescriptionSnapshot.owner_id == candidate_a.id).all()
+        assert len(jds) == 1
+        assert len(snaps) == 1
+
+        # Mutate and then delete the library JobDescription
+        jds[0].title = "Mutated Title"
+        jds[0].description = "Mutated Description"
+        db_session.commit()
+        db_session.delete(jds[0])
+        db_session.commit()
+
+        # Historical scan details must still return original immutable snapshot
+        detail_res = client.get(f"/api/candidate/resumes/{resume_id_1}", headers={"Authorization": "Bearer valid_token"})
+        assert detail_res.status_code == 200
+        detail = detail_res.json()
+        assert detail["job_description"]["title"] == "Staff Platform Engineer"
+        assert detail["job_description"]["description"] == jd_text
+
+
+def test_compare_candidate_resumes_success_and_deltas(client, db_session, candidate_a):
+    """
+    Verify GET /api/candidate/resumes/compare returns accurate score_delta,
+    component_deltas, skill diffs (gained/lost/resolved/remaining), and same_jd flag.
+    """
+    jd_same = JobDescription(
+        owner_id=candidate_a.id,
+        title="Backend Engineer",
+        description="Python, FastAPI, Docker, Kubernetes",
+        content_hash="hash_same_jd",
+    )
+    jd_other = JobDescription(
+        owner_id=candidate_a.id,
+        title="Frontend Engineer",
+        description="React, TypeScript, CSS",
+        content_hash="hash_other_jd",
+    )
+    db_session.add_all([jd_same, jd_other])
+    db_session.flush()
+
+    r1 = Resume(
+        candidate_id=candidate_a.id,
+        original_filename="v1.pdf",
+        file_type="pdf",
+        extracted_text="Python SQL",
+        version=1,
+        label="Draft V1",
+        label_source="USER",
+        status=ResumeStatus.ACTIVE,
+    )
+    r2 = Resume(
+        candidate_id=candidate_a.id,
+        original_filename="v2.pdf",
+        file_type="pdf",
+        extracted_text="Python FastAPI Docker",
+        version=2,
+        label="Polished V2",
+        label_source="USER",
+        status=ResumeStatus.ACTIVE,
+    )
+    r3 = Resume(
+        candidate_id=candidate_a.id,
+        original_filename="v3.pdf",
+        file_type="pdf",
+        extracted_text="React TypeScript",
+        version=3,
+        label="Frontend V3",
+        label_source="USER",
+        status=ResumeStatus.ACTIVE,
+    )
+    db_session.add_all([r1, r2, r3])
+    db_session.flush()
+
+    s1 = ScanResult(
+        resume_id=r1.id,
+        job_description_id=jd_same.id,
+        ats_score=55.0,
+        analysis_metadata={
+            "skills": {
+                "extracted": ["Python", "SQL"],
+                "matched": ["Python", "SQL"],
+                "missing": ["FastAPI", "Docker", "Kubernetes"],
+            },
+            "xai": {
+                "enabled": True,
+                "components": [
+                    {"name": "Technical Skills", "raw_score": 50.0, "weight": 0.5, "weighted_score": 25.0, "status": "partially_met"},
+                    {"name": "Work Experience", "raw_score": 60.0, "weight": 0.25, "weighted_score": 15.0, "status": "partially_met"},
+                ],
+            },
+        },
+    )
+    s2 = ScanResult(
+        resume_id=r2.id,
+        job_description_id=jd_same.id,
+        ats_score=80.0,
+        analysis_metadata={
+            "skills": {
+                "extracted": ["Python", "FastAPI", "Docker"],
+                "matched": ["Python", "FastAPI", "Docker"],
+                "missing": ["Kubernetes"],
+            },
+            "xai": {
+                "enabled": True,
+                "components": [
+                    {"name": "Technical Skills", "raw_score": 85.0, "weight": 0.5, "weighted_score": 42.5, "status": "met"},
+                    {"name": "Work Experience", "raw_score": 70.0, "weight": 0.25, "weighted_score": 17.5, "status": "partially_met"},
+                ],
+            },
+        },
+    )
+    s3 = ScanResult(
+        resume_id=r3.id,
+        job_description_id=jd_other.id,
+        ats_score=72.0,
+        analysis_metadata={
+            "skills": {
+                "extracted": ["React", "TypeScript"],
+                "matched": ["React", "TypeScript"],
+                "missing": ["CSS"],
+            },
+        },
+    )
+    db_session.add_all([s1, s2, s3])
+    db_session.commit()
+
+    with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify:
+        mock_verify.return_value = {"uid": candidate_a.firebase_uid, "email": candidate_a.email}
+
+        # Same JD comparison using v1 & v2
+        res = client.get(
+            f"/api/candidate/resumes/compare?v1={r1.id}&v2={r2.id}",
+            headers={"Authorization": "Bearer valid_token"},
+        )
+        assert res.status_code == 200, res.text
+        data = res.json()
+        assert data["baseline"]["id"] == r1.id
+        assert data["target"]["id"] == r2.id
+        assert data["score_delta"] == 25.0
+        assert data["same_jd"] is True
+        assert data["gained_skills"] == ["FastAPI", "Docker"]
+        assert data["lost_skills"] == ["SQL"]
+        assert data["resolved_missing_skills"] == ["FastAPI", "Docker"]
+        assert data["remaining_missing_skills"] == ["Kubernetes"]
+        assert len(data["component_deltas"]) == 2
+        assert data["component_deltas"][0]["name"] == "Technical Skills"
+        assert data["component_deltas"][0]["raw_delta"] == 35.0
+        assert data["component_deltas"][0]["weighted_delta"] == 17.5
+
+        # Different JD comparison using resume_id_1 & resume_id_2 aliases
+        res_diff = client.get(
+            f"/api/candidate/resumes/compare?resume_id_1={r1.id}&resume_id_2={r3.id}",
+            headers={"Authorization": "Bearer valid_token"},
+        )
+        assert res_diff.status_code == 200, res_diff.text
+        diff_data = res_diff.json()
+        assert diff_data["same_jd"] is False
+        assert diff_data["score_delta"] == 17.0
+
+
+def test_compare_candidate_resumes_validation_and_isolation(client, db_session, candidate_a, candidate_b):
+    """
+    Verify validation errors (same ID, missing params) and strict isolation
+    (cross-user access and deleted resume versions return 404).
+    """
+    r_a1 = Resume(
+        candidate_id=candidate_a.id,
+        original_filename="a1.pdf",
+        file_type="pdf",
+        extracted_text="Python",
+        version=1,
+        label="A1",
+        status=ResumeStatus.ACTIVE,
+    )
+    r_a2_deleted = Resume(
+        candidate_id=candidate_a.id,
+        original_filename="a2.pdf",
+        file_type="pdf",
+        extracted_text="Python",
+        version=2,
+        label="A2",
+        status=ResumeStatus.DELETED,
+    )
+    r_b1 = Resume(
+        candidate_id=candidate_b.id,
+        original_filename="b1.pdf",
+        file_type="pdf",
+        extracted_text="Java",
+        version=1,
+        label="B1",
+        status=ResumeStatus.ACTIVE,
+    )
+    db_session.add_all([r_a1, r_a2_deleted, r_b1])
+    db_session.commit()
+
+    with patch("backend.dependencies.auth_deps.verify_firebase_id_token") as mock_verify:
+        mock_verify.return_value = {"uid": candidate_a.firebase_uid, "email": candidate_a.email}
+
+        # Same ID -> 400
+        same_res = client.get(
+            f"/api/candidate/resumes/compare?v1={r_a1.id}&v2={r_a1.id}",
+            headers={"Authorization": "Bearer valid_token"},
+        )
+        assert same_res.status_code == 400
+
+        # Missing query params -> 422
+        missing_res = client.get(
+            f"/api/candidate/resumes/compare?v1={r_a1.id}",
+            headers={"Authorization": "Bearer valid_token"},
+        )
+        assert missing_res.status_code == 422
+
+        # Deleted resume -> 404
+        del_res = client.get(
+            f"/api/candidate/resumes/compare?v1={r_a1.id}&v2={r_a2_deleted.id}",
+            headers={"Authorization": "Bearer valid_token"},
+        )
+        assert del_res.status_code == 404
+
+        # Cross-user resume -> 404
+        cross_res = client.get(
+            f"/api/candidate/resumes/compare?v1={r_a1.id}&v2={r_b1.id}",
+            headers={"Authorization": "Bearer valid_token"},
+        )
+        assert cross_res.status_code == 404
 
