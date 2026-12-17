@@ -102,9 +102,7 @@ async def add_security_headers(request: Request, call_next):
         "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     )
 
-    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
-    is_https = request.url.scheme == "https" or forwarded_proto == "https"
-    if is_https or not settings.DEBUG:
+    if request.url.scheme == "https" or not settings.DEBUG:
         response.headers.setdefault(
             "Strict-Transport-Security",
             "max-age=31536000; includeSubDomains",

@@ -40,14 +40,14 @@ def test_security_headers_present_on_health_prod(monkeypatch):
     assert resp.headers.get("Cache-Control") != "no-store"
 
 
-def test_hsts_omitted_on_http_when_debug_true_but_set_for_https_proxy(monkeypatch):
+def test_hsts_omitted_on_http_when_debug_true_even_with_spoofed_forwarded_proto(monkeypatch):
     app = _load_app_with_debug(monkeypatch, "True")
     with TestClient(app) as client:
         http_resp = client.get("/health")
-        https_proxy_resp = client.get("/health", headers={"X-Forwarded-Proto": "https"})
+        spoofed_resp = client.get("/health", headers={"X-Forwarded-Proto": "https"})
 
     assert "Strict-Transport-Security" not in http_resp.headers
-    assert https_proxy_resp.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
+    assert "Strict-Transport-Security" not in spoofed_resp.headers
 
 
 def test_api_responses_set_cache_control_no_store_and_preserve_cors(monkeypatch):
