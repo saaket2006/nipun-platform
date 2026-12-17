@@ -9,7 +9,7 @@ from slowapi.middleware import SlowAPIMiddleware
 
 # Initialize central config and logging
 from backend.config import settings
-from backend.logging_config import setup_logging
+from backend.logging_config import setup_logging, mask_email, log_security_event
 
 setup_logging(settings.LOG_LEVEL)
 
@@ -66,12 +66,28 @@ def startup_event():
         logger.error("Startup Validation Error during database initialization: %s", e)
 
 # Set up Rate Limiting Middleware
-# Note: `limiter` in backend/limiter.py uses SlowAPI's default in-memory storage,
-# which is process-local (not shared across multiple workers/instances and resets
-# on restart) and keys on `get_remote_address`. For multi-worker production
-# deployments, configure a shared Redis storage_uri on Limiter.
+if not settings.DEBUG and settings.RATE_LIMIT_STORAGE_URI == "memory://":
+    logger.warning(
+        "Rate Limiter Warning: RATE_LIMIT_STORAGE_URI is set to 'memory://' with DEBUG=False. "
+        "Rate limits are process-local and will not be shared across Gunicorn workers."
+    )
+
+
+def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
+    """Log rate-limit violations with sanitized metadata and return SlowAPI's 429 response."""
+    log_security_event(
+        "rate_limit_exceeded",
+        level=logging.WARNING,
+        path=request.url.path,
+        method=request.method,
+        client_ip=request.client.host if request.client else "unknown",
+        detail=str(getattr(exc, "detail", "Rate limit exceeded")),
+    )
+    return _rate_limit_exceeded_handler(request, exc)
+
+
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
 
 # Set up CORS Middleware using centralized settings
@@ -140,7 +156,7 @@ from backend.database.database import get_db
 @app.get("/api/profile", response_model=UserProfileResponse)
 def get_profile(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Retrieves the full profile details of the authenticated user."""
-    logger.info("Profile retrieval requested for user: %s", current_user.email)
+    logger.info("Profile retrieval requested for user_id=%s email=%s", current_user.id, mask_email(current_user.email))
     user = (
         db.query(User)
         .options(joinedload(User.recruiter_profile), joinedload(User.candidate_profile))
@@ -163,8 +179,9 @@ async def legacy_process_resumes(
 ):
     """Legacy endpoint delegating to recruiter process_resumes. Requires Recruiter authentication."""
     logger.info(
-        "Legacy endpoint /api/process called by recruiter: %s. Routing to recruiter service...",
-        current_user.email,
+        "Legacy endpoint /api/process called by recruiter user_id=%s email=%s. Routing to recruiter service...",
+        current_user.id,
+        mask_email(current_user.email),
     )
     return await recruiter.process_resumes(
         request=request,
