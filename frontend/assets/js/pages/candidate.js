@@ -1222,7 +1222,8 @@ export function renderXaiContent(xaiData) {
             statusColor = "var(--color-forest)";
         }
 
-        const statusBadge = `<span style="background: ${statusBg}; color: ${statusColor}; font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px; text-transform: uppercase; font-family: var(--font-mono);">${comp.status.replace("_", " ")}</span>`;
+        const displayStatus = String(comp.status || 'evaluated').replace(/_/g, " ");
+        const statusBadge = `<span style="background: ${statusBg}; color: ${statusColor}; font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px; text-transform: uppercase; font-family: var(--font-mono);">${escapeHTML(displayStatus)}</span>`;
 
         html += `
             <div class="xai-accordion-item" style="border: 1px solid var(--color-rule); border-radius: 8px; overflow: hidden; background: var(--color-paper-2); margin-bottom: 0.75rem;">
