@@ -2,7 +2,7 @@ import io
 import os
 import zipfile
 from typing import Optional, Set
-import PyPDF2
+import pypdf
 import docx
 import logging
 
@@ -147,7 +147,7 @@ def extract_text_from_pdf(
     text_parts: list[str] = []
     total_chars = 0
     try:
-        reader = PyPDF2.PdfReader(io.BytesIO(file_bytes), strict=False)
+        reader = pypdf.PdfReader(io.BytesIO(file_bytes), strict=False)
         if reader.is_encrypted:
             raise ValueError("Encrypted or password-protected PDF files are not supported.")
 

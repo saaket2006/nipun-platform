@@ -1,7 +1,7 @@
 import io
 import zipfile
 import docx
-import PyPDF2
+import pypdf
 import pytest
 from fastapi import UploadFile
 
@@ -17,7 +17,7 @@ from backend.services.document_service import (
 
 def _make_pdf_bytes(num_pages: int = 1, password: str | None = None) -> bytes:
     """Create a minimal synthetic PDF with the requested page count."""
-    writer = PyPDF2.PdfWriter()
+    writer = pypdf.PdfWriter()
     for _ in range(num_pages):
         writer.add_blank_page(width=200, height=200)
     if password is not None:
