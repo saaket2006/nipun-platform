@@ -19,8 +19,6 @@ class Settings:
         "http://127.0.0.1:8085",
     ]
     _prod_origins: List[str] = [
-        "https://ai-resume-screener-69d23.web.app",
-        "https://ai-resume-screener-69d23.firebaseapp.com",
         "https://nipun-platform.web.app",
         "https://nipun-platform.firebaseapp.com",
     ]
@@ -77,25 +75,6 @@ class Settings:
         self.PASSWORD_RESET_EXPIRY_MINUTES: int = int(os.getenv("PASSWORD_RESET_EXPIRY_MINUTES", "30"))
         self.LOG_RESET_TOKENS: bool = os.getenv("LOG_RESET_TOKENS", "False").lower() in ("true", "1", "yes")
 
-    # Class-level defaults for backward compatibility
-    API_TITLE: str = os.getenv("API_TITLE", "Nipun API")
-    DEBUG: bool = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
-    _raw_origins: str = os.getenv("ALLOWED_ORIGINS", "")
-    ALLOWED_ORIGINS: List[str] = (
-        [origin.strip() for origin in _raw_origins.split(",") if origin.strip()]
-        if _raw_origins.strip()
-        else (_prod_origins + _dev_origins if DEBUG else _prod_origins)
-    )
-    RATE_LIMIT: str = os.getenv("RATE_LIMIT", "5/minute")
-    MAX_FILE_SIZE: int = int(os.getenv("MAX_FILE_SIZE", str(5 * 1024 * 1024)))
-    ALLOWED_EXTENSIONS: Set[str] = {
-        ext.strip().lower() for ext in os.getenv("ALLOWED_EXTENSIONS", ".pdf,.docx").split(",") if ext.strip()
-    }
-    LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "")
-    _jwt_secret: str = os.getenv("JWT_SECRET", "").strip()
-    JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
-
     @property
     def JWT_SECRET(self) -> str:
         """Return configured JWT_SECRET or fail loudly if empty."""
@@ -103,18 +82,6 @@ class Settings:
         if not secret:
             raise RuntimeError("JWT_SECRET is not configured. Refusing to use an empty secret for HS256 signing.")
         return secret
-    JWT_EXPIRY_MINUTES: int = int(os.getenv("JWT_EXPIRY_MINUTES", "1440"))
-    FIREBASE_PROJECT_ID: str = os.getenv("FIREBASE_PROJECT_ID", os.getenv("VITE_FIREBASE_PROJECT_ID", "nipun-platform"))
-    FIREBASE_CREDENTIALS_JSON: str = os.getenv("FIREBASE_CREDENTIALS_JSON", "")
-    FIREBASE_SERVICE_ACCOUNT_KEY: str = os.getenv("FIREBASE_SERVICE_ACCOUNT_KEY", "")
-    FIREBASE_SERVICE_ACCOUNT_KEY_PATH: str = os.getenv("FIREBASE_SERVICE_ACCOUNT_KEY_PATH", "")
-    EMAIL_USER: str = os.getenv("EMAIL_USER", "")
-    EMAIL_PASS: str = os.getenv("EMAIL_PASS", "")
-    SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
-    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "https://nipun-platform.web.app")
-    PASSWORD_RESET_EXPIRY_MINUTES: int = int(os.getenv("PASSWORD_RESET_EXPIRY_MINUTES", "30"))
-    LOG_RESET_TOKENS: bool = os.getenv("LOG_RESET_TOKENS", "False").lower() in ("true", "1", "yes")
 
 
 settings = Settings()
