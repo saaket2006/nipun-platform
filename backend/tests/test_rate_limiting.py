@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 import backend.config
 import backend.limiter
+import backend.logging_config
 import backend.main
 
 
@@ -20,22 +21,24 @@ class _ListHandler(logging.Handler):
 @pytest.fixture
 def capture_app_logs():
     app_logger = logging.getLogger("resume_screener")
+    prev_level = app_logger.level
+    prev_disabled = app_logger.disabled
+    app_logger.disabled = False
+    app_logger.setLevel(logging.INFO)
     handler = _ListHandler()
     app_logger.addHandler(handler)
+    if backend.limiter.logger is not app_logger:
+        backend.limiter.logger.disabled = False
+        backend.limiter.logger.setLevel(logging.INFO)
+        backend.limiter.logger.addHandler(handler)
     try:
         yield handler.records
     finally:
         app_logger.removeHandler(handler)
-
-
-@pytest.fixture(autouse=True)
-def _restore_defaults(monkeypatch):
-    yield
-    monkeypatch.delenv("RATE_LIMIT_STORAGE_URI", raising=False)
-    monkeypatch.setenv("DEBUG", "False")
-    importlib.reload(backend.config)
-    importlib.reload(backend.limiter)
-    importlib.reload(backend.main)
+        if backend.limiter.logger is not app_logger:
+            backend.limiter.logger.removeHandler(handler)
+        app_logger.setLevel(prev_level)
+        app_logger.disabled = prev_disabled
 
 
 def test_rate_limit_storage_uri_config_defaults_and_override(monkeypatch):
@@ -90,24 +93,31 @@ def test_main_logs_startup_warning_when_prod_uses_memory_storage(
     monkeypatch.setenv("DEBUG", "False")
     monkeypatch.setenv("RATE_LIMIT_STORAGE_URI", "memory://")
     monkeypatch.setattr(backend.logging_config, "setup_logging", lambda *a, **kw: None)
-    importlib.reload(backend.config)
-    importlib.reload(backend.limiter)
-    importlib.reload(backend.main)
+    try:
+        importlib.reload(backend.config)
+        importlib.reload(backend.limiter)
+        importlib.reload(backend.main)
 
-    warnings = [r.getMessage() for r in capture_app_logs if r.levelno == logging.WARNING]
-    assert any(
-        "RATE_LIMIT_STORAGE_URI is set to 'memory://'" in msg and "Gunicorn" in msg
-        for msg in warnings
-    )
+        warnings = [r.getMessage() for r in capture_app_logs if r.levelno == logging.WARNING]
+        assert any(
+            "RATE_LIMIT_STORAGE_URI is set to 'memory://'" in msg and "Gunicorn" in msg
+            for msg in warnings
+        )
+    finally:
+        monkeypatch.delenv("RATE_LIMIT_STORAGE_URI", raising=False)
+        monkeypatch.setenv("DEBUG", "True")
+        importlib.reload(backend.config)
+        importlib.reload(backend.limiter)
+        importlib.reload(backend.main)
 
 
 def test_rate_limit_enforces_http_429_and_logs_security_event(
     db_session, capture_app_logs
 ):
-    from backend.database.database import get_db
+    import backend.routers.auth as auth_router
 
     backend.limiter.limiter._storage.reset()
-    backend.main.app.dependency_overrides[get_db] = lambda: db_session
+    backend.main.app.dependency_overrides[auth_router.get_db] = lambda: db_session
     try:
         with TestClient(backend.main.app) as client:
             for i in range(5):
