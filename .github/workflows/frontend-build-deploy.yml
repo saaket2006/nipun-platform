@@ -47,7 +47,7 @@ jobs:
 
       - name: Set up Firebase CLI
         if: github.ref == 'refs/heads/main'
-        run: npm install --global firebase-tools
+        run: npm install --global firebase-tools@13.29.1
 
       - name: Deploy to Firebase Hosting
         if: github.ref == 'refs/heads/main'

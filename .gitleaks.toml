@@ -1,0 +1,15 @@
+title = "Nipun Platform Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow verified public Firebase Web SDK client API key in frontend/firebase-config.js"
+condition = "AND"
+paths = [
+  '''^frontend/firebase-config\.js$''',
+]
+regexTarget = "line"
+regexes = [
+  '''^\s*apiKey:\s*"AIzaSyBY2LTL_dIyjs7PSlFAJwqITkIPTkuIk9E",?\s*$''',
+]

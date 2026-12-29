@@ -1,7 +1,9 @@
+import pytest
 from tests.test_candidate_dashboard_refinement import setup_candidate_mock, MOCK_CANDIDATE_RESUMES_SAME_ROLE
 from tests.test_screening_xai_refinement import setup_page_mock
 
 
+@pytest.mark.browser
 def test_browser_candidate_resume_comparison_modal():
     from playwright.sync_api import sync_playwright
 
@@ -48,6 +50,7 @@ def test_browser_candidate_resume_comparison_modal():
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_recruiter_archived_jd_controls():
     from playwright.sync_api import sync_playwright
 

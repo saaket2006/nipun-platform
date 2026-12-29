@@ -290,7 +290,7 @@
           <rect x="74" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.4)" stroke-width="0.8"/>
           <text x="88" y="113" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SPA</text>
           <text x="152" y="132" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Frontend Application</text>
-          <text x="152" y="150" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">vanilla js · tailwind</text>
+          <text x="152" y="150" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">vanilla js · tailwind · csp</text>
         </g>
 
         <!-- Node 2: Firebase Auth (Security / Boundary Node) -->
@@ -310,7 +310,7 @@
           <rect x="326" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
           <text x="340" y="113" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
           <text x="412" y="132" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">FastAPI Backend Service</text>
-          <text x="412" y="150" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">python 3.11 · render host</text>
+          <text x="412" y="150" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">headers · rate limit · py3.11</text>
         </g>
 
         <!-- Node 4: Document Ingestion (Backend Pipeline Node) -->
@@ -320,7 +320,7 @@
           <rect x="326" y="236" width="44" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
           <text x="348" y="245" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PARSER</text>
           <text x="412" y="264" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Document Extraction</text>
-          <text x="412" y="282" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">PyPDF2 · python-docx</text>
+          <text x="412" y="282" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">sig/ooxml bounds · PyPDF2/docx</text>
         </g>
 
         <!-- Node 5: spaCy NLP Pipeline (Backend NLP Node) -->
@@ -350,7 +350,7 @@
           <rect x="770" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.4)" stroke-width="0.8"/>
           <text x="784" y="113" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
           <text x="832" y="132" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Gemini XAI</text>
-          <text x="832" y="150" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">2.5 flash reasoning</text>
+          <text x="832" y="150" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">delimited · schema validated</text>
         </g>
 
         <!-- Node 8: Supabase PostgreSQL (Data Store Node) -->
@@ -417,7 +417,7 @@
         </div>
         <ul>
           <li><strong>Ordered Failover:</strong> Cascades from <code>gemini-2.5-flash-lite</code> to <code>gemini-flash-latest</code>, <code>gemini-2.5-flash</code>, then deterministic scoring.</li>
-          <li><strong>Grounded Rationales:</strong> Generates actionable candidate feedback, specific skill gap alerts, and ATS remediation.</li>
+          <li><strong>Prompt &amp; Schema Guards:</strong> Wraps untrusted text in delimiters, enforces strict output length/type bounds, and escapes UI rendering.</li>
         </ul>
       </div>
 
@@ -428,15 +428,15 @@
           <h3>Secure API Perimeter</h3>
         </div>
         <ul>
-          <li><strong>JWT Verification:</strong> Firebase Auth tokens validated on every incoming request.</li>
-          <li><strong>Strict Role Isolation:</strong> Segregated endpoints for recruiter batch screening vs candidate resume analysis.</li>
+          <li><strong>Auth &amp; Upload Guards:</strong> Firebase ID token verification, RBAC/IDOR isolation, and PDF/DOCX signature &amp; parser bounds.</li>
+          <li><strong>Hardened Runtime:</strong> Browser security headers, <code>DEBUG</code>-gated docs, configurable shared rate limits, and PII-masked security logs.</li>
         </ul>
       </div>
     </div>
 
     <footer>
       <span>NIPUN TALENT PLATFORM &middot; ARCHITECTURE SCHEMATIC</span>
-      <span>SYSTEM SPECIFICATION V2.0</span>
+      <span>SYSTEM SPECIFICATION V3.0</span>
     </footer>
   </div>
 </body>

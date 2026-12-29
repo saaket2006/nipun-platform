@@ -159,6 +159,7 @@ def test_kpi_card_has_height_100_and_uniform_icon_box():
 # 2. BROWSER PLAYWRIGHT LAYOUT TESTS
 # ==============================================================================
 
+@pytest.mark.browser
 def test_browser_recruiter_dashboard_kpi_and_summary_alignment():
     """Verify recruiter dashboard KPI cards have equal heights and summary card gap aligns with KPI grid."""
     from playwright.sync_api import sync_playwright
@@ -216,6 +217,7 @@ def test_browser_recruiter_dashboard_kpi_and_summary_alignment():
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_candidate_dashboard_kpi_height_and_alignment():
     """Verify candidate dashboard KPI cards have equal heights and consistent metrics."""
     from playwright.sync_api import sync_playwright
@@ -250,6 +252,7 @@ def test_browser_candidate_dashboard_kpi_height_and_alignment():
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_zero_horizontal_overflow_all_viewports():
     """Verify zero horizontal scroll/overflow on all 6 viewports for recruiter and candidate workspaces."""
     from playwright.sync_api import sync_playwright

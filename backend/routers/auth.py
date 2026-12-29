@@ -23,6 +23,7 @@ from backend.dependencies.auth_deps import get_current_user
 from backend.services.email_service import send_password_reset_email
 from backend.config import settings
 from backend.limiter import limiter
+from backend.logging_config import mask_email, sanitize_log_value, log_security_event
 
 logger = logging.getLogger("resume_screener")
 
@@ -32,10 +33,10 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @limiter.limit("10/minute")
 def signup(request: Request, user_in: UserCreate, db: Session = Depends(get_db)):
     """Registers a new user inside the database with profile_completed = False and UserRole.UNASSIGNED."""
-    logger.info("Sign up attempt for email: %s", user_in.email)
+    logger.info("Sign up attempt for email: %s", mask_email(user_in.email))
     existing_user = db.query(User).filter(User.email == user_in.email).first()
     if existing_user:
-        logger.warning("Sign up failed: email %s already registered", user_in.email)
+        log_security_event("auth_signup_duplicate", level=logging.WARNING, email=user_in.email, detail="Email already registered")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered"
@@ -51,14 +52,19 @@ def signup(request: Request, user_in: UserCreate, db: Session = Depends(get_db))
     db.add(user)
     db.commit()
     db.refresh(user)
-    logger.info("Successfully registered user: %s with profile_completed: False and role: %s", user.email, user.role)
+    logger.info(
+        "Successfully registered user_id=%s email=%s with profile_completed: False and role: %s",
+        user.id,
+        mask_email(user.email),
+        sanitize_log_value(str(user.role)),
+    )
     return user
 
 @router.post("/login", status_code=status.HTTP_410_GONE)
 @limiter.limit("15/minute")
 def login(request: Request, credentials: UserLogin, db: Session = Depends(get_db)):
     """Deprecated legacy HS256 login endpoint. Standardized on Firebase Authentication."""
-    logger.warning("Deprecated /api/auth/login called for email: %s", credentials.email)
+    log_security_event("auth_deprecated_login", level=logging.WARNING, email=credentials.email, detail="Deprecated /api/auth/login called")
     raise HTTPException(
         status_code=status.HTTP_410_GONE,
         detail="Legacy password login is deprecated. Please authenticate using Firebase Authentication.",
@@ -87,7 +93,7 @@ def fetch_google_certs():
                 _certs_cache = json.loads(response.read().decode("utf-8"))
                 _certs_expiry = now + 3600  # Cache for 1 hour
         except Exception as e:
-            logger.error("Failed to fetch Google certificates: %s", e)
+            logger.error("Failed to fetch Google certificates: %s", sanitize_log_value(str(e)))
             if not _certs_cache:
                 raise HTTPException(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -112,7 +118,7 @@ def verify_firebase_token(id_token: str) -> dict:
             cert_obj = load_pem_x509_certificate(cert_pem.encode())
             public_key = cert_obj.public_key()
         except Exception as e:
-            logger.error("Failed to parse X509 certificate: %s", e)
+            logger.error("Failed to parse X509 certificate: %s", sanitize_log_value(str(e)))
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Failed to load public key from Google certificate"
@@ -129,22 +135,22 @@ def verify_firebase_token(id_token: str) -> dict:
         )
         return payload
     except pyjwt.ExpiredSignatureError as e:
-        logger.error("Firebase token signature expired: %s", e)
+        log_security_event("auth_token_expired", level=logging.ERROR, detail=str(e))
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Google token has expired")
     except pyjwt.InvalidTokenError as e:
-        logger.error("Firebase token validation failed: %s", e)
+        log_security_event("auth_token_invalid", level=logging.ERROR, detail=str(e))
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
     except HTTPException as he:
         raise he
     except Exception as e:
-        logger.error("Unexpected token verification error: %s", e)
+        log_security_event("auth_token_verification_error", level=logging.ERROR, detail=str(e))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Token verification failed")
 
 @router.post("/google", status_code=status.HTTP_410_GONE)
 @limiter.limit("15/minute")
 def google_login(request: Request, payload: GoogleLoginRequest, db: Session = Depends(get_db)):
     """Deprecated legacy HS256 Google login endpoint. Standardized on Firebase Authentication."""
-    logger.warning("Deprecated /api/auth/google endpoint called")
+    log_security_event("auth_deprecated_google_login", level=logging.WARNING, detail="Deprecated /api/auth/google called")
     raise HTTPException(
         status_code=status.HTTP_410_GONE,
         detail="Legacy Google login endpoint is deprecated. Please authenticate using Firebase Authentication and pass the Firebase ID token as a Bearer token.",
@@ -159,7 +165,7 @@ def forgot_password(request: Request, payload: ForgotPasswordRequest, db: Sessio
     Guarantees email enumeration protection by returning an identical response regardless
     of whether the account exists.
     """
-    logger.info("Password reset requested for email: %s", payload.email)
+    logger.info("Password reset requested for email: %s", mask_email(payload.email))
     user = db.query(User).filter(User.email == payload.email).first()
 
     if user:
@@ -187,7 +193,12 @@ def forgot_password(request: Request, payload: ForgotPasswordRequest, db: Sessio
         reset_link = f"{settings.FRONTEND_URL.rstrip('/')}/#/reset-password?token={raw_token}"
         send_password_reset_email(user.email, reset_link)
     else:
-        logger.info("Password reset requested for non-existent email: %s (enumeration protected)", payload.email)
+        log_security_event(
+            "auth_password_reset_unknown_email",
+            level=logging.INFO,
+            email=payload.email,
+            detail="Enumeration protected",
+        )
 
     return ForgotPasswordResponse(
         message="If an account exists for this email, a password reset link has been sent."
@@ -210,7 +221,11 @@ def reset_password(request: Request, payload: ResetPasswordRequest, db: Session 
 
     now = datetime.datetime.utcnow()
     if not token_record or token_record.is_used or token_record.expires_at < now:
-        logger.warning("Invalid, expired, or already-used reset token provided.")
+        log_security_event(
+            "auth_password_reset_invalid_token",
+            level=logging.WARNING,
+            detail="Invalid, expired, or already-used reset token provided",
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired reset token."
@@ -218,7 +233,12 @@ def reset_password(request: Request, payload: ResetPasswordRequest, db: Session 
 
     user = db.query(User).filter(User.id == token_record.user_id).first()
     if not user:
-        logger.warning("Reset token referenced non-existent user ID: %s", token_record.user_id)
+        log_security_event(
+            "auth_password_reset_missing_user",
+            level=logging.WARNING,
+            user_id=token_record.user_id,
+            detail="Reset token referenced non-existent user",
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired reset token."
@@ -229,7 +249,13 @@ def reset_password(request: Request, payload: ResetPasswordRequest, db: Session 
     token_record.is_used = True
     db.commit()
 
-    logger.info("Successfully reset password for user: %s", user.email)
+    log_security_event(
+        "auth_password_reset_success",
+        level=logging.INFO,
+        user_id=user.id,
+        email=user.email,
+        detail="Successfully reset password",
+    )
     return ResetPasswordResponse(
         message="Password has been successfully reset. Please log in with your new password."
     )

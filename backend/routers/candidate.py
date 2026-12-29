@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.config import settings
 from backend.limiter import limiter
+from backend.logging_config import mask_email, sanitize_log_value, log_security_event
 from backend.dependencies.auth_deps import require_candidate
 from backend.database.database import get_db
 from backend.models.models import (
@@ -42,6 +43,17 @@ logger = logging.getLogger("resume_screener")
 
 router = APIRouter(prefix="/candidate", tags=["candidate"])
 
+# Data Retention & Account Deletion Policy (T13-F02):
+# - Resume deletion is currently soft-delete (`ResumeStatus.DELETED`); all candidate
+#   queries, stats, and comparisons filter `Resume.status == ResumeStatus.ACTIVE`.
+# - Production retention policy requires:
+#   1. Scheduled hard-purge of `ResumeStatus.DELETED` rows and associated `ScanResult`
+#      records after a defined grace period (e.g., 30 days) to satisfy GDPR/CCPA erasure.
+#   2. A dedicated account-deletion workflow (re-authentication + cascade purge of User,
+#      CandidateProfile/RecruiterProfile, Resume, ScanResult, JobDescription, and
+#      PasswordResetToken records, plus Firebase Auth user deletion).
+#   3. No raw resume PII (`extracted_text`, emails) retained in application logs.
+
 @router.get("/status")
 def candidate_status():
     """Endpoint for checking candidate service status."""
@@ -62,7 +74,7 @@ async def process_candidate_resume(
     Persists the resume parsed text, job description, and scan results in database.
     Supports resume versioning, editable labels, and analysis snapshotting.
     """
-    logger.info("Candidate endpoint called by user: %s", current_user.email)
+    logger.info("Candidate endpoint called by user_id=%s email=%s", current_user.id, mask_email(current_user.email))
 
     if not job_description or not job_description.strip():
         raise HTTPException(status_code=400, detail="Job description is required")
@@ -74,13 +86,13 @@ async def process_candidate_resume(
     try:
         content = await read_upload_bounded(resume)
     except FileTooLargeError as e:
-        logger.warning("Candidate upload rejected (file too large): %s", e)
+        log_security_event("upload_rejected_too_large", level=logging.WARNING, user_id=current_user.id, email=current_user.email, detail=str(e))
         raise HTTPException(status_code=413, detail="Uploaded file exceeds maximum allowed size")
     except ValueError as e:
-        logger.warning("Candidate upload rejected (invalid format): %s", e)
+        log_security_event("upload_rejected_invalid_format", level=logging.WARNING, user_id=current_user.id, email=current_user.email, detail=str(e))
         raise HTTPException(status_code=400, detail="Unsupported file format. Only PDF and DOCX files are allowed.")
     except Exception as e:
-        logger.error("Failed to read candidate resume file: %s", e)
+        log_security_event("upload_read_error", level=logging.ERROR, user_id=current_user.id, email=current_user.email, detail=str(e))
         raise HTTPException(status_code=400, detail="Unreadable resume file")
 
     start_time = time.time()
@@ -90,7 +102,7 @@ async def process_candidate_resume(
         if not raw_text or not raw_text.strip():
             raise ValueError("Extracted resume text is empty")
     except ValueError as e:
-        logger.error("Resume extraction failed: %s", e)
+        log_security_event("upload_extraction_failed", level=logging.ERROR, user_id=current_user.id, email=current_user.email, detail=str(e))
         raise HTTPException(status_code=400, detail="Unable to extract text from the uploaded resume. Please ensure it is a valid PDF or DOCX file.")
 
     try:
@@ -187,7 +199,7 @@ async def process_candidate_resume(
                     label_val = f"Version {version}"
         
         if persistence_result.status != "success":
-            logger.error("Candidate persistence failed: %s", persistence_result.error_message)
+            logger.error("Candidate persistence failed: %s", sanitize_log_value(persistence_result.error_message))
             raise HTTPException(status_code=500, detail="Internal server error while saving screening results")
             
         db.commit()
@@ -222,11 +234,11 @@ async def process_candidate_resume(
         raise
     except ValueError as e:
         db.rollback()
-        logger.warning("Candidate screening validation error: %s", e)
+        log_security_event("ai_screening_validation_error", level=logging.WARNING, user_id=current_user.id, email=current_user.email, detail=str(e))
         raise HTTPException(status_code=400, detail="Invalid input or unreadable resume file")
     except Exception as e:
         db.rollback()
-        logger.exception("Error during candidate screening:")
+        log_security_event("ai_screening_error", level=logging.ERROR, user_id=current_user.id, email=current_user.email, detail=type(e).__name__)
         raise HTTPException(status_code=500, detail="Internal server error during screening")
 
 @router.get("/resumes")
@@ -237,7 +249,7 @@ def get_candidate_resumes(
     """
     Retrieves all resume versions uploaded by the candidate, ordered by newest first.
     """
-    logger.info("Candidate resumes list requested for user: %s", current_user.email)
+    logger.info("Candidate resumes list requested for user_id=%s email=%s", current_user.id, mask_email(current_user.email))
     resumes = (
         db.query(Resume)
         .options(
@@ -474,7 +486,7 @@ def get_candidate_resume_details(
     """
     Retrieves full historical snapshot details for a specific resume version.
     """
-    logger.info("Candidate resume details requested for resume ID %d, user: %s", resume_id, current_user.email)
+    logger.info("Candidate resume details requested for resume ID %d, user_id=%s email=%s", resume_id, current_user.id, mask_email(current_user.email))
     resume = (
         db.query(Resume)
         .options(
@@ -554,7 +566,7 @@ def delete_candidate_resume(
     """
     Deletes a single resume version. Deleting one version does not affect other versions.
     """
-    logger.info("Candidate resume deletion requested for resume ID %d, user: %s", resume_id, current_user.email)
+    logger.info("Candidate resume deletion requested for resume ID %d, user_id=%s email=%s", resume_id, current_user.id, mask_email(current_user.email))
     resume = (
         db.query(Resume)
         .filter(Resume.id == resume_id, Resume.candidate_id == current_user.id, Resume.status == ResumeStatus.ACTIVE)
@@ -577,7 +589,7 @@ def update_candidate_resume_label(
     """
     Updates the editable label of a specific resume version.
     """
-    logger.info("Candidate resume label update requested for resume ID %d, user: %s", resume_id, current_user.email)
+    logger.info("Candidate resume label update requested for resume ID %d, user_id=%s email=%s", resume_id, current_user.id, mask_email(current_user.email))
     resume = (
         db.query(Resume)
         .filter(Resume.id == resume_id, Resume.candidate_id == current_user.id, Resume.status == ResumeStatus.ACTIVE)
@@ -599,7 +611,7 @@ def get_candidate_stats(
     """
     Retrieves latest ATS score details for candidate dashboard metrics.
     """
-    logger.info("Candidate stats requested for user: %s", current_user.email)
+    logger.info("Candidate stats requested for user_id=%s email=%s", current_user.id, mask_email(current_user.email))
 
     latest_scan = (
         db.query(ScanResult)
@@ -636,7 +648,7 @@ def update_recommendation_status(
     Updates the lifecycle status and history flags of a specific recommendation
     inside the analysis_metadata of the resume's scan result.
     """
-    logger.info("Recommendation status update requested for resume: %d, rec: %s", resume_id, rec_id)
+    logger.info("Recommendation status update requested for resume: %d, rec: %s", resume_id, sanitize_log_value(rec_id))
     
     # 1. Fetch the resume and verify candidate ownership
     resume = (
@@ -694,7 +706,7 @@ def update_recommendation_status(
     flag_modified(scan, "analysis_metadata")
     db.commit()
     
-    logger.info("Successfully updated recommendation '%s' status to %s", rec_id, status_upper)
+    logger.info("Successfully updated recommendation '%s' status to %s", sanitize_log_value(rec_id), sanitize_log_value(status_upper))
     return {"message": "Recommendation status updated successfully", "recommendation": found_rec}
 
 
@@ -709,7 +721,7 @@ def update_candidate_profile(
     Strictly scoped to current_user.id derived from the verified Firebase token.
     Follows PATCH semantics: omitted fields remain unchanged.
     """
-    logger.info("Candidate profile update requested for user: %s (id: %s)", current_user.email, current_user.id)
+    logger.info("Candidate profile update requested for user_id=%s email=%s", current_user.id, mask_email(current_user.email))
 
     # 1. Update display_name on users table if provided
     if payload.display_name is not None:
@@ -743,5 +755,5 @@ def update_candidate_profile(
     if current_user.candidate_profile:
         db.refresh(current_user.candidate_profile)
 
-    logger.info("Candidate profile updated successfully for user: %s", current_user.email)
+    logger.info("Candidate profile updated successfully for user_id=%s email=%s", current_user.id, mask_email(current_user.email))
     return current_user

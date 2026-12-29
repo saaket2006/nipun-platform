@@ -53,7 +53,6 @@ graphify-out/
 htmlcov/
 
 # Project Specific Tools
-.agents/
 .hallmark/
 .diagram-design
 scripts/

@@ -301,6 +301,7 @@ def setup_candidate_mock(page, resumes=None):
     page.route("**/api/candidate/resumes*", lambda r: r.fulfill(json=resumes))
 
 
+@pytest.mark.browser
 def test_browser_candidate_dashboard_same_role_timeline():
     """Verify that multiple analyses for the same target role render target-role progression timeline with delta badge."""
     from playwright.sync_api import sync_playwright
@@ -374,6 +375,7 @@ def test_browser_candidate_dashboard_same_role_timeline():
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_candidate_dashboard_different_roles_compact_state():
     """Verify that when only one version exists for a target role, exactly one circular indicator is rendered with clean hint message."""
     from playwright.sync_api import sync_playwright
@@ -411,6 +413,7 @@ def test_browser_candidate_dashboard_different_roles_compact_state():
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_candidate_dashboard_mobile_390():
     """Verify responsive 390px mobile behavior: stacked layout without clipping or horizontal overflow."""
     from playwright.sync_api import sync_playwright

@@ -191,6 +191,7 @@ def setup_page_mock(page, history_items=None, task_detail=None):
     page.route("**/api/recruiter/history/*", lambda r: r.fulfill(json=task_detail))
 
 
+@pytest.mark.browser
 def test_browser_back_to_profile_button_dimensions():
     """Verify Back to Profile button is compact, left-aligned, and does NOT stretch across page."""
     from playwright.sync_api import sync_playwright
@@ -219,6 +220,7 @@ def test_browser_back_to_profile_button_dimensions():
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_task_detail_loading_centered():
     """Verify screening task details loading state is centered horizontally and vertically."""
     from playwright.sync_api import sync_playwright
@@ -257,6 +259,7 @@ def test_browser_task_detail_loading_centered():
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_profile_and_history_loaded_layout():
     """Verify profile layout has balanced proportions and history entries render uniformly."""
     from playwright.sync_api import sync_playwright
@@ -304,6 +307,7 @@ def test_browser_profile_and_history_loaded_layout():
         browser.close()
 
 
+@pytest.mark.browser
 def test_browser_screening_history_empty_state():
     """Verify screening history empty state is clean, informative, and without excessive height."""
     from playwright.sync_api import sync_playwright

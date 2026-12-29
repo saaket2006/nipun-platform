@@ -71,6 +71,7 @@ def test_auth_css_defines_smooth_transitions_and_semantic_feedback():
     assert ".match-success" in content
     assert ".match-error" in content
 
+@pytest.mark.browser
 def test_browser_confirm_password_lifecycle():
     """Verify full interactive lifecycle: reveal, clear, match, mismatch, tab isolation via Playwright."""
     try:
@@ -149,6 +150,7 @@ def test_browser_confirm_password_lifecycle():
         context.close()
         browser.close()
 
+@pytest.mark.browser
 def test_confirm_password_file_protocol_e2e():
     """Verify that when opened via file:// protocol (CORS-isolated, zero-module), the resilient engine works."""
     try:

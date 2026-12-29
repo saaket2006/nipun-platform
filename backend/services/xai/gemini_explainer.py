@@ -7,6 +7,12 @@ from typing import Dict, Any, List, Optional
 
 logger = logging.getLogger("resume_screener")
 
+MAX_SUMMARY_CHARS = 1500
+MAX_LIST_ITEMS = 10
+MAX_LIST_ITEM_CHARS = 300
+MAX_EXPLANATION_CHARS = 800
+MAX_RAW_RESPONSE_CHARS = 32768
+
 # Priority ordered list of Gemini models to attempt
 GEMINI_MODELS = [
     os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite"),
@@ -33,6 +39,63 @@ def _wrap_untrusted(text: str, tag: str) -> str:
     """Wraps untrusted text in XML-style delimiters, neutralizing closing tags."""
     safe = re.sub(rf"</\s*{re.escape(tag)}\s*>", f"[/{tag}]", text or "", flags=re.IGNORECASE)
     return f"<{tag}>\n{safe}\n</{tag}>"
+
+
+def _validate_string_list(raw_list: Any) -> List[str]:
+    """Extracts up to MAX_LIST_ITEMS non-empty strings within MAX_LIST_ITEM_CHARS."""
+    if not isinstance(raw_list, list):
+        return []
+    validated: List[str] = []
+    for item in raw_list:
+        if not isinstance(item, str):
+            continue
+        clean = item.strip()
+        if not clean or len(clean) > MAX_LIST_ITEM_CHARS:
+            continue
+        validated.append(clean)
+        if len(validated) >= MAX_LIST_ITEMS:
+            break
+    return validated
+
+
+def _validate_explanation_dict(raw_expl: Any) -> Dict[str, str]:
+    """Extracts validated why_awarded / why_deducted strings from a component explanation dict."""
+    if not isinstance(raw_expl, dict):
+        return {}
+    cleaned: Dict[str, str] = {}
+    for key in ("why_awarded", "why_deducted"):
+        val = raw_expl.get(key)
+        if isinstance(val, str):
+            clean_val = val.strip()
+            if clean_val and len(clean_val) <= MAX_EXPLANATION_CHARS:
+                cleaned[key] = clean_val
+    return cleaned
+
+
+def _validate_xai_payload(parsed: Any) -> Optional[Dict[str, Any]]:
+    """
+    Validates structured XAI JSON returned by Gemini.
+    Returns normalized payload dict if overall_summary is valid, or None to trigger fallback.
+    """
+    if not isinstance(parsed, dict):
+        return None
+
+    overall_summary = parsed.get("overall_summary")
+    if not isinstance(overall_summary, str):
+        return None
+    clean_summary = overall_summary.strip()
+    if not clean_summary or len(clean_summary) > MAX_SUMMARY_CHARS:
+        return None
+
+    return {
+        "overall_summary": clean_summary,
+        "strengths": _validate_string_list(parsed.get("strengths")),
+        "skill_gaps": _validate_string_list(parsed.get("skill_gaps")),
+        "component_explanations": {
+            "skills": _validate_explanation_dict(parsed.get("skills_explanation")),
+            "experience": _validate_explanation_dict(parsed.get("experience_explanation")),
+        },
+    }
 
 
 async def generate_grounded_xai_insights(
@@ -132,21 +195,19 @@ Expected JSON schema:
     for model_name in ORDERED_GEMINI_MODELS:
         try:
             parsed = await _call_gemini_content(prompt, key, model_name)
-            if parsed and isinstance(parsed, dict) and "overall_summary" in parsed:
+            validated = _validate_xai_payload(parsed)
+            if validated is not None:
                 logger.info("Successfully generated grounded XAI insights with model '%s'", model_name)
                 return {
                     "source": "GEMINI",
                     "status": "SUCCESS",
                     "model": model_name,
                     "status_message": None,
-                    "overall_summary": parsed.get("overall_summary", "").strip(),
-                    "strengths": [str(s).strip() for s in parsed.get("strengths", []) if str(s).strip()],
-                    "skill_gaps": [str(g).strip() for g in parsed.get("skill_gaps", []) if str(g).strip()],
-                    "component_explanations": {
-                        "skills": parsed.get("skills_explanation", {}),
-                        "experience": parsed.get("experience_explanation", {})
-                    }
+                    **validated,
                 }
+            if parsed is not None:
+                last_error = f"Invalid structured output from model {model_name}"
+                logger.warning("Gemini model '%s' returned invalid XAI schema. Attempting fallback...", model_name)
         except httpx.HTTPStatusError as e:
             status_code = e.response.status_code
             if status_code == 429:
@@ -199,22 +260,27 @@ async def _call_gemini_content(prompt: str, api_key: str, model_name: str) -> Op
     response.raise_for_status()
     res_json = response.json()
 
-    candidates = res_json.get("candidates", [])
-    if not candidates:
+    candidates = res_json.get("candidates", []) if isinstance(res_json, dict) else []
+    if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
         return None
 
     content = candidates[0].get("content", {})
-    parts = content.get("parts", [])
-    if not parts:
+    parts = content.get("parts", []) if isinstance(content, dict) else []
+    if not isinstance(parts, list) or not parts or not isinstance(parts[0], dict):
         return None
 
-    raw_text = parts[0].get("text", "").strip()
-    return _safe_parse_json(raw_text)
+    raw_text = parts[0].get("text", "")
+    if not isinstance(raw_text, str):
+        return None
+    return _safe_parse_json(raw_text.strip())
 
 
 def _safe_parse_json(raw_text: str) -> Optional[Dict[str, Any]]:
     """Safely extracts and parses JSON even if wrapped in markdown code fences or surrounded by text."""
-    if not raw_text:
+    if not raw_text or not isinstance(raw_text, str):
+        return None
+    if len(raw_text) > MAX_RAW_RESPONSE_CHARS:
+        logger.warning("Gemini response exceeded max raw length (%d chars). Rejecting.", MAX_RAW_RESPONSE_CHARS)
         return None
 
     cleaned = raw_text.strip()
@@ -229,14 +295,16 @@ def _safe_parse_json(raw_text: str) -> Optional[Dict[str, Any]]:
     cleaned = cleaned.strip()
 
     try:
-        return json.loads(cleaned)
+        parsed = json.loads(cleaned)
+        return parsed if isinstance(parsed, dict) else None
     except json.JSONDecodeError:
         # Attempt to locate first { and last }
         start = cleaned.find("{")
         end = cleaned.rfind("}")
         if start != -1 and end != -1 and end > start:
             try:
-                return json.loads(cleaned[start:end+1])
+                parsed = json.loads(cleaned[start:end+1])
+                return parsed if isinstance(parsed, dict) else None
             except Exception:
                 pass
         logger.warning("Failed to decode JSON from Gemini response: %s", raw_text[:200])
