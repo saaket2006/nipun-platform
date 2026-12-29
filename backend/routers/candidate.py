@@ -1,6 +1,7 @@
 import logging
 from typing import Optional
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, Request, Query
+from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session, joinedload, defer
 from sqlalchemy import func
@@ -28,6 +29,18 @@ from backend.services.document_service import (
 )
 from backend.services.screening_service import screen_resumes
 from backend.services.metadata_builder import build_analysis_metadata
+from backend.services.cache import (
+    build_cache_key,
+    cache_service,
+    get_stats_ttl_seconds,
+    invalidate_candidate_dashboard,
+)
+from backend.services.idempotency import (
+    build_idempotency_scope_key,
+    compute_submission_hash,
+    idempotency_service,
+    validate_idempotency_key,
+)
 from backend.schemas.schemas import (
     CandidateProfileUpdate,
     UserProfileResponse,
@@ -95,6 +108,36 @@ async def process_candidate_resume(
         log_security_event("upload_read_error", level=logging.ERROR, user_id=current_user.id, email=current_user.email, detail=str(e))
         raise HTTPException(status_code=400, detail="Unreadable resume file")
 
+    try:
+        client_idem_key = validate_idempotency_key(request.headers.get("idempotency-key"))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    content_hash = compute_submission_hash(
+        endpoint="candidate.process",
+        job_description=job_description,
+        files=[(filename, content)],
+        extra={"label": label.strip() if label and label.strip() else None},
+    )
+    idem_key = build_idempotency_scope_key(
+        user_id=current_user.id,
+        endpoint="candidate.process",
+        content_hash=content_hash,
+        client_key=client_idem_key,
+    )
+    idem_claim = idempotency_service.acquire(idem_key)
+    if not idem_claim.acquired:
+        if idem_claim.is_replay and idem_claim.response_payload is not None:
+            return JSONResponse(
+                content=idem_claim.response_payload,
+                status_code=idem_claim.status_code,
+                headers={"X-Idempotent-Replay": "true"},
+            )
+        raise HTTPException(
+            status_code=409,
+            detail="An identical screening submission is already being processed. Please wait and try again.",
+        )
+
     start_time = time.time()
     try:
         # 1. Parse/Extract text from resume (offloaded to threadpool)
@@ -102,6 +145,7 @@ async def process_candidate_resume(
         if not raw_text or not raw_text.strip():
             raise ValueError("Extracted resume text is empty")
     except ValueError as e:
+        idempotency_service.release(idem_key)
         log_security_event("upload_extraction_failed", level=logging.ERROR, user_id=current_user.id, email=current_user.email, detail=str(e))
         raise HTTPException(status_code=400, detail="Unable to extract text from the uploaded resume. Please ensure it is a valid PDF or DOCX file.")
 
@@ -203,11 +247,16 @@ async def process_candidate_resume(
             raise HTTPException(status_code=500, detail="Internal server error while saving screening results")
             
         db.commit()
-        
-        # Retrieve stored resume for uploaded_at datetime
-        stored_resume = db.query(Resume).filter(Resume.id == persistence_result.resume_id).first()
+        invalidate_candidate_dashboard(current_user.id)
+
+        # Fetch only uploaded_at scalar to avoid transferring extracted_text back from DB
+        uploaded_at_dt = (
+            db.query(Resume.uploaded_at)
+            .filter(Resume.id == persistence_result.resume_id)
+            .scalar()
+        )
         resume_id_val = persistence_result.resume_id
-        uploaded_at_val = stored_resume.uploaded_at.isoformat() if stored_resume else ""
+        uploaded_at_val = uploaded_at_dt.isoformat() if uploaded_at_dt else ""
 
         logger.info("Candidate resume analysis persisted successfully for ScanResult ID %d", persistence_result.scan_result_id)
         
@@ -227,17 +276,21 @@ async def process_candidate_resume(
             r.pop("pipeline_event", None)
             r.pop("pipeline_context", None)
 
+        idempotency_service.complete(idem_key, results, status_code=200)
         return results
 
     except HTTPException:
         db.rollback()
+        idempotency_service.release(idem_key)
         raise
     except ValueError as e:
         db.rollback()
+        idempotency_service.release(idem_key)
         log_security_event("ai_screening_validation_error", level=logging.WARNING, user_id=current_user.id, email=current_user.email, detail=str(e))
         raise HTTPException(status_code=400, detail="Invalid input or unreadable resume file")
     except Exception as e:
         db.rollback()
+        idempotency_service.release(idem_key)
         log_security_event("ai_screening_error", level=logging.ERROR, user_id=current_user.id, email=current_user.email, detail=type(e).__name__)
         raise HTTPException(status_code=500, detail="Internal server error during screening")
 
@@ -577,6 +630,7 @@ def delete_candidate_resume(
 
     resume.status = ResumeStatus.DELETED
     db.commit()
+    invalidate_candidate_dashboard(current_user.id)
     return {"message": "Resume version deleted successfully"}
 
 @router.put("/resumes/{resume_id}/label")
@@ -601,6 +655,7 @@ def update_candidate_resume_label(
     resume.label = payload.label
     resume.label_source = "USER"
     db.commit()
+    invalidate_candidate_dashboard(current_user.id)
     return {"message": "Label updated successfully", "label": resume.label}
 
 @router.get("/stats")
@@ -613,6 +668,13 @@ def get_candidate_stats(
     """
     logger.info("Candidate stats requested for user_id=%s email=%s", current_user.id, mask_email(current_user.email))
 
+    use_cache = cache_service.should_cache_for_session(db)
+    cache_key = build_cache_key("candidate_stats", role="candidate", user_id=current_user.id, scope="latest")
+    if use_cache:
+        cached = cache_service.get(cache_key)
+        if cached is not None:
+            return cached
+
     latest_scan = (
         db.query(ScanResult)
         .join(Resume)
@@ -622,13 +684,17 @@ def get_candidate_stats(
     )
 
     if not latest_scan:
-        return {"latest_ats_score": None}
+        payload = {"latest_ats_score": None}
+    else:
+        payload = {
+            "latest_ats_score": latest_scan.ats_score,
+            "last_analysis_date": latest_scan.created_at.isoformat(),
+            "timestamp": latest_scan.created_at.isoformat()
+        }
 
-    return {
-        "latest_ats_score": latest_scan.ats_score,
-        "last_analysis_date": latest_scan.created_at.isoformat(),
-        "timestamp": latest_scan.created_at.isoformat()
-    }
+    if use_cache:
+        cache_service.set(cache_key, payload, ttl_seconds=get_stats_ttl_seconds())
+    return payload
 
 from pydantic import BaseModel
 
@@ -705,6 +771,7 @@ def update_recommendation_status(
     scan.analysis_metadata = meta
     flag_modified(scan, "analysis_metadata")
     db.commit()
+    invalidate_candidate_dashboard(current_user.id)
     
     logger.info("Successfully updated recommendation '%s' status to %s", sanitize_log_value(rec_id), sanitize_log_value(status_upper))
     return {"message": "Recommendation status updated successfully", "recommendation": found_rec}
