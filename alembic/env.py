@@ -3,7 +3,7 @@ from sqlalchemy import pool
 from alembic import context
 
 # Import settings, database variables and SQLAlchemy models
-from backend.database.database import Base, DATABASE_URL
+from backend.database.database import Base, get_direct_database_url
 from backend.models.models import (
     User,
     Resume,
@@ -32,7 +32,7 @@ target_metadata = Base.metadata
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""
     configured_url = config.get_main_option("sqlalchemy.url")
-    url = configured_url if (configured_url and not configured_url.startswith("driver://")) else DATABASE_URL
+    url = configured_url if (configured_url and not configured_url.startswith("driver://")) else get_direct_database_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -49,8 +49,8 @@ def run_migrations_online() -> None:
     from sqlalchemy import create_engine
     
     configured_url = config.get_main_option("sqlalchemy.url")
-    url = configured_url if (configured_url and not configured_url.startswith("driver://")) else DATABASE_URL
-    # Create the engine using the dynamically resolved DATABASE_URL
+    url = configured_url if (configured_url and not configured_url.startswith("driver://")) else get_direct_database_url()
+    # Create the engine using the dynamically resolved direct/runtime PostgreSQL URL
     connectable = create_engine(
         url,
         poolclass=pool.NullPool,

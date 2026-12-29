@@ -52,7 +52,16 @@ class Settings:
         self.LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
         # Database Settings
+        # DATABASE_URL: pooled runtime connection (e.g. Neon pooler endpoint)
+        # DIRECT_DATABASE_URL: optional direct connection for Alembic/DDL migrations
         self.DATABASE_URL: str = os.getenv("DATABASE_URL", "")
+        self.DIRECT_DATABASE_URL: str = os.getenv("DIRECT_DATABASE_URL", "")
+        self.DB_POOL_SIZE: int = int(os.getenv("DB_POOL_SIZE", "5"))
+        self.DB_MAX_OVERFLOW: int = int(os.getenv("DB_MAX_OVERFLOW", "5"))
+        self.DB_POOL_TIMEOUT: int = int(os.getenv("DB_POOL_TIMEOUT", "30"))
+        self.DB_POOL_RECYCLE: int = int(os.getenv("DB_POOL_RECYCLE", "300"))
+        self.DB_CONNECT_TIMEOUT: int = int(os.getenv("DB_CONNECT_TIMEOUT", "10"))
+        self.DB_SSLMODE: str = os.getenv("DB_SSLMODE", "").strip()
 
         # JWT Authentication Settings (Legacy fallback)
         self._jwt_secret: str = os.getenv("JWT_SECRET", "").strip()

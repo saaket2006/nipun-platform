@@ -18,6 +18,24 @@ def _redact_sensitive(text: str) -> str:
     return redacted
 
 
+def normalize_database_url(url: str, *, sslmode: str = "") -> str:
+    """Normalize PostgreSQL URL scheme and optionally enforce sslmode."""
+    normalized = (url or "").strip()
+    if normalized.startswith("postgres://"):
+        normalized = normalized.replace("postgres://", "postgresql://", 1)
+    if not (
+        normalized.startswith("postgresql://")
+        or normalized.startswith("postgresql+")
+    ):
+        raise ValueError(
+            "Unsupported DATABASE_URL configuration: only PostgreSQL URLs are supported."
+        )
+    if sslmode and "sslmode=" not in normalized:
+        sep = "&" if "?" in normalized else "?"
+        normalized = f"{normalized}{sep}sslmode={sslmode}"
+    return normalized
+
+
 DATABASE_URL = settings.DATABASE_URL
 
 if not DATABASE_URL:
@@ -27,26 +45,38 @@ if not DATABASE_URL:
     # We won't raise RuntimeError here to allow the app to boot in dev (e.g. for health checks)
     DATABASE_URL = "sqlite:///./fallback.db" # Fallback so SQLAlchemy doesn't crash on create_engine
 else:
-    # Normalize legacy postgres:// scheme to postgresql:// for SQLAlchemy compatibility
-    if DATABASE_URL.startswith("postgres://"):
-        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
-
-    if not (
-        DATABASE_URL.startswith("postgresql://")
-        or DATABASE_URL.startswith("postgresql+")
-    ):
+    try:
+        DATABASE_URL = normalize_database_url(DATABASE_URL, sslmode=settings.DB_SSLMODE)
+    except ValueError:
         logger.critical(
             "Startup Configuration Failed: Unsupported DATABASE_URL configuration. "
             "Configure a valid PostgreSQL connection URL (postgresql:// or postgres://)."
         )
-        raise ValueError(
-            "Unsupported DATABASE_URL configuration: only PostgreSQL URLs are supported."
-        )
+        raise
+
+
+def get_direct_database_url() -> str:
+    """Return normalized DIRECT_DATABASE_URL for migrations/admin tasks, falling back to DATABASE_URL."""
+    raw = (getattr(settings, "DIRECT_DATABASE_URL", "") or "").strip()
+    if raw:
+        return normalize_database_url(raw, sslmode=settings.DB_SSLMODE)
+    return DATABASE_URL
 
 
 def create_db_engine(url: str):
     try:
-        return create_engine(url, pool_pre_ping=True)
+        kwargs = {"pool_pre_ping": True}
+        if url.startswith("postgresql"):
+            kwargs.update(
+                {
+                    "pool_size": settings.DB_POOL_SIZE,
+                    "max_overflow": settings.DB_MAX_OVERFLOW,
+                    "pool_timeout": settings.DB_POOL_TIMEOUT,
+                    "pool_recycle": settings.DB_POOL_RECYCLE,
+                    "connect_args": {"connect_timeout": settings.DB_CONNECT_TIMEOUT},
+                }
+            )
+        return create_engine(url, **kwargs)
     except Exception as e:
         logger.critical(
             "Startup Configuration Failed: Could not initialize database engine (%s). "
