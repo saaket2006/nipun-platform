@@ -48,8 +48,28 @@ class Settings:
             ext.strip().lower() for ext in os.getenv("ALLOWED_EXTENSIONS", ".pdf,.docx").split(",") if ext.strip()
         }
 
-        # Log Level
+        # Log Level & Observability / Readiness
         self.LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
+        self.LOG_FORMAT: str = os.getenv("LOG_FORMAT", "text").strip().lower() or "text"
+        self.SENTRY_DSN: str = os.getenv("SENTRY_DSN", "").strip()
+        self.SENTRY_ENVIRONMENT: str = os.getenv("SENTRY_ENVIRONMENT", "").strip()
+        self.SENTRY_TRACES_SAMPLE_RATE: float = float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0.0") or "0.0")
+        self.READY_CHECK_TIMEOUT_SECONDS: float = float(os.getenv("READY_CHECK_TIMEOUT_SECONDS", "2.0") or "2.0")
+
+        # Redis, Caching, Idempotency & Background Worker (optional Redis)
+        self.REDIS_URL: str = os.getenv("REDIS_URL", "").strip()
+        self.REDIS_QUEUE_KEY: str = os.getenv("REDIS_QUEUE_KEY", "nipun:queue:screening").strip() or "nipun:queue:screening"
+        self.CACHE_ENABLED: bool = os.getenv("CACHE_ENABLED", "True").lower() in ("true", "1", "yes")
+        self.CACHE_DEFAULT_TTL_SECONDS: int = int(os.getenv("CACHE_DEFAULT_TTL_SECONDS", "60"))
+        self.CACHE_STATS_TTL_SECONDS: int = int(os.getenv("CACHE_STATS_TTL_SECONDS", "60"))
+        self.CACHE_MAX_TTL_SECONDS: int = int(os.getenv("CACHE_MAX_TTL_SECONDS", "300"))
+        self.IDEMPOTENCY_ENABLED: bool = os.getenv("IDEMPOTENCY_ENABLED", "True").lower() in ("true", "1", "yes")
+        self.IDEMPOTENCY_TTL_SECONDS: int = int(os.getenv("IDEMPOTENCY_TTL_SECONDS", "60"))
+        self.IDEMPOTENCY_IN_FLIGHT_TTL_SECONDS: int = int(os.getenv("IDEMPOTENCY_IN_FLIGHT_TTL_SECONDS", "120"))
+        self.TASK_MAX_ATTEMPTS: int = int(os.getenv("TASK_MAX_ATTEMPTS", "3"))
+        self.TASK_LEASE_SECONDS: int = int(os.getenv("TASK_LEASE_SECONDS", "180"))
+        self.TASK_EXECUTION_TIMEOUT_SECONDS: int = int(os.getenv("TASK_EXECUTION_TIMEOUT_SECONDS", "120"))
+        self.WORKER_POLL_INTERVAL_SECONDS: float = float(os.getenv("WORKER_POLL_INTERVAL_SECONDS", "2.0"))
 
         # Database Settings
         # DATABASE_URL: pooled runtime connection (e.g. Neon pooler endpoint)

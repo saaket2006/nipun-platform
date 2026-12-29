@@ -10,8 +10,10 @@ from slowapi.middleware import SlowAPIMiddleware
 # Initialize central config and logging
 from backend.config import settings
 from backend.logging_config import setup_logging, mask_email, log_security_event
+from backend.core.monitoring import init_monitoring
 
-setup_logging(settings.LOG_LEVEL)
+setup_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
+init_monitoring()
 
 logger = logging.getLogger("resume_screener")
 
@@ -30,8 +32,9 @@ except Exception as fb_err:
 # Initialize Rate Limiter
 from backend.limiter import limiter
 
-# Import Routers
-from backend.routers import auth, candidate, recruiter, onboarding
+# Import Routers & Middleware
+from backend.middleware.request_context import RequestContextMiddleware
+from backend.routers import auth, candidate, recruiter, onboarding, health as health_router
 from backend.dependencies.auth_deps import require_recruiter
 from backend.models.models import User
 from backend.schemas.schemas import UserProfileResponse
@@ -104,6 +107,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"],
     allow_headers=["*"],
 )
+# Registered after CORSMiddleware so it runs outermost and stamps X-Request-ID on all responses (incl. CORS/429).
+app.add_middleware(RequestContextMiddleware)
 
 
 @app.middleware("http")
@@ -142,6 +147,7 @@ def health():
 
 
 # Register Modular Routers
+app.include_router(health_router.router)
 app.include_router(auth.router, prefix="/api")
 app.include_router(candidate.router, prefix="/api")
 app.include_router(recruiter.router, prefix="/api")

@@ -25,12 +25,19 @@ class _ListHandler(logging.Handler):
 @pytest.fixture
 def capture_health_logs():
     app_logger = logging.getLogger("resume_screener")
+    prev_disabled = app_logger.disabled
+    prev_level = app_logger.level
+    app_logger.disabled = False
+    if prev_level == logging.NOTSET or prev_level > logging.WARNING:
+        app_logger.setLevel(logging.INFO)
     handler = _ListHandler()
     app_logger.addHandler(handler)
     try:
         yield handler.records
     finally:
         app_logger.removeHandler(handler)
+        app_logger.disabled = prev_disabled
+        app_logger.setLevel(prev_level)
 
 
 @pytest.fixture
@@ -120,6 +127,7 @@ def test_ready_returns_503_on_db_timeout(monkeypatch, ready_client):
     monkeypatch.setattr(health_router.settings, "REDIS_URL", "", raising=False)
     monkeypatch.delenv("REDIS_URL", raising=False)
     monkeypatch.setenv("READY_CHECK_TIMEOUT_SECONDS", "0.1")
+    monkeypatch.setattr(health_router.settings, "READY_CHECK_TIMEOUT_SECONDS", 0.1, raising=False)
 
     def _slow_connect():
         time.sleep(0.4)
@@ -167,7 +175,9 @@ def test_ready_checks_optional_redis_when_configured(
 
     secret_redis_url = "redis://default:redis_secret@redis.internal:6379/0"
     monkeypatch.setenv("REDIS_URL", secret_redis_url)
+    monkeypatch.setattr(health_router.settings, "REDIS_URL", secret_redis_url, raising=False)
     monkeypatch.setenv("READY_CHECK_TIMEOUT_SECONDS", "0.5")
+    monkeypatch.setattr(health_router.settings, "READY_CHECK_TIMEOUT_SECONDS", 0.5, raising=False)
     monkeypatch.setitem(sys.modules, "redis", _make_fake_redis_module(True))
 
     ok_resp = ready_client.get("/ready")

@@ -144,7 +144,9 @@ def test_concurrent_race_only_one_acquires():
 
 
 def test_redis_idempotency_and_fail_open(monkeypatch):
+    from backend.config import settings
     monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
+    monkeypatch.setattr(settings, "REDIS_URL", "redis://localhost:6379/0")
     fake = _FakeAtomicRedis()
     idempotency_service.set_redis_client_for_tests(fake, url="redis://localhost:6379/0")
 
@@ -161,7 +163,8 @@ def test_redis_idempotency_and_fail_open(monkeypatch):
     # Outage fails open cleanly without blocking legitimate submissions
     fake_down = _FakeAtomicRedis(fail=True)
     idempotency_service.set_redis_client_for_tests(fake_down, url="redis://localhost:6379/0")
-    c4 = idempotency_service.acquire(key)
+    outage_key = build_idempotency_scope_key(user_id=5, endpoint="candidate.process", content_hash="outagecheck")
+    c4 = idempotency_service.acquire(outage_key)
     assert c4.acquired is True
 
 

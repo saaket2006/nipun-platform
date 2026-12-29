@@ -120,7 +120,7 @@ Nipun uses two database URL variables (already configured in `backend/database/d
 - **`DATABASE_URL`**: Pooled PostgreSQL URL for runtime traffic (e.g., Neon `-pooler` endpoint or local Postgres). Tuned via `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`, `DB_POOL_RECYCLE`, `DB_CONNECT_TIMEOUT`, and optional `DB_SSLMODE`.
 - **`DIRECT_DATABASE_URL`**: Direct (unpooled) PostgreSQL URL for Alembic DDL migrations and admin tasks. Falls back to `DATABASE_URL` when unset.
 
-Current Alembic baseline head: **`3f8a9c1d4e20`**. Always verify a single head before migrating:
+Current Alembic baseline head: **`4a9b2c1d5e31`**. Always verify a single head before migrating:
 ```bash
 alembic heads
 alembic upgrade head

@@ -145,7 +145,9 @@ def test_memory_cache_ttl_and_bounded_eviction(monkeypatch):
 
 
 def test_redis_backend_operations_and_invalidation(monkeypatch):
+    from backend.config import settings
     monkeypatch.setenv("REDIS_URL", "redis://user:secretpass@localhost:6379/0")
+    monkeypatch.setattr(settings, "REDIS_URL", "redis://user:secretpass@localhost:6379/0")
     fake = _FakeRedis()
     cache_service.set_redis_client_for_tests(fake, url="redis://user:secretpass@localhost:6379/0")
 
@@ -171,7 +173,9 @@ def test_redis_backend_operations_and_invalidation(monkeypatch):
 
 
 def test_redis_outage_fails_open_and_redacts_credentials(monkeypatch, caplog):
+    from backend.config import settings
     monkeypatch.setenv("REDIS_URL", "redis://admin:TopSecretPW@redis.internal:6379/0")
+    monkeypatch.setattr(settings, "REDIS_URL", "redis://admin:TopSecretPW@redis.internal:6379/0")
     monkeypatch.setenv("CACHE_OUTAGE_COOLDOWN_SECONDS", "0")
     fake = _FakeRedis(fail=True)
     cache_service.set_redis_client_for_tests(fake, url="redis://admin:TopSecretPW@redis.internal:6379/0")
