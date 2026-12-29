@@ -5,25 +5,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Nipun recruiter workspace for AI-powered resume screening, custom weight configuration, and candidate ranking.">
+    <meta name="theme-color" content="#eaedf0">
     <title>Nipun - AI Resume Screener & Ranking System</title>
+    <!-- Zero-FOUC Theme Bootstrap (must precede stylesheets) -->
+    <script>
+    (function(){try{var k='nipun-theme',p=localStorage.getItem(k);if(p!=='light'&&p!=='dark'&&p!=='system'){p='system';}var d=p==='dark'||(p==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.setAttribute('data-theme',d?'dark':'light');r.setAttribute('data-theme-preference',p);}catch(e){}})();
+    </script>
     <!-- App Icon / Favicon -->
     <link rel="icon" type="image/svg+xml" href="assets/nipun_logo.svg">
-    <!-- Preload critical self-hosted fonts for Editorial Intelligence without FOUT -->
+    <!-- Primary typeface: Schibsted Grotesk with self-hosted DM Sans fallback -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
     <link rel="preload" href="assets/fonts/DMSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/Newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <!-- Self-hosted font declarations (Newsreader, DM Sans, IBM Plex Mono) -->
-    <link rel="stylesheet" href="assets/css/tailwind.min.css?v=35">
-    <link rel="stylesheet" href="assets/css/fonts.css?v=35">
-    <link rel="stylesheet" href="assets/css/tokens.css?v=35">
-    <link rel="stylesheet" href="assets/css/hallmark-base.css?v=35">
-    <link rel="stylesheet" href="assets/css/design-tokens.css?v=35">
-    <link rel="stylesheet" href="assets/css/base.css?v=35">
-    <link rel="stylesheet" href="assets/css/ats.css?v=35">
-    <link rel="stylesheet" href="assets/css/auth.css?v=35">
-    <link rel="stylesheet" href="assets/css/onboarding.css?v=35">
-    <link rel="stylesheet" href="assets/css/components.css?v=35">
-    <link rel="stylesheet" href="assets/css/recruiter.css?v=35">
-    <link rel="stylesheet" href="assets/css/landing.css?v=35">
+    <link rel="stylesheet" href="assets/css/tailwind.min.css?v=36">
+    <link rel="stylesheet" href="assets/css/fonts.css?v=36">
+    <link rel="stylesheet" href="assets/css/tokens.css?v=36">
+    <link rel="stylesheet" href="assets/css/hallmark-base.css?v=36">
+    <link rel="stylesheet" href="assets/css/design-tokens.css?v=36">
+    <link rel="stylesheet" href="assets/css/base.css?v=36">
+    <link rel="stylesheet" href="assets/css/ats.css?v=36">
+    <link rel="stylesheet" href="assets/css/auth.css?v=36">
+    <link rel="stylesheet" href="assets/css/onboarding.css?v=36">
+    <link rel="stylesheet" href="assets/css/components.css?v=36">
+    <link rel="stylesheet" href="assets/css/recruiter.css?v=36">
+    <link rel="stylesheet" href="assets/css/landing.css?v=36">
+    <link rel="stylesheet" href="assets/css/theme.css?v=36">
 
     <!-- Lucide Icons -->
     <script defer src="assets/js/vendor/lucide.min.js"></script>
@@ -75,6 +82,17 @@
 
                 <!-- Workspace Actions -->
                 <div class="workspace-actions">
+                    <div class="theme-switcher theme-switcher--compact" role="group" aria-label="Color theme">
+                        <button type="button" class="theme-switcher-btn" data-theme-set="light" aria-pressed="false" aria-label="Light theme" title="Light theme">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+                        </button>
+                        <button type="button" class="theme-switcher-btn" data-theme-set="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                        </button>
+                        <button type="button" class="theme-switcher-btn" data-theme-set="system" aria-pressed="true" aria-label="System theme" title="System theme">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+                        </button>
+                    </div>
                     <button type="button" id="rec-sign-out-btn" class="workspace-sign-out-btn" title="Logout" aria-label="Logout">
                         <svg aria-hidden="true" class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
                         <span>Logout</span>
@@ -835,8 +853,9 @@
     </div>
 
 
-    <script type="module" src="assets/js/app.js?v=35"></script>
-    <script type="module" src="assets/js/landing.js?v=35"></script>
+    <script type="module" src="assets/js/theme.js?v=36"></script>
+    <script type="module" src="assets/js/app.js?v=36"></script>
+    <script type="module" src="assets/js/landing.js?v=36"></script>
 </body>
 
 </html>
