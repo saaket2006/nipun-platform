@@ -131,7 +131,7 @@ jobs:
             sleep 0.5
           done
           curl -sf http://127.0.0.1:8085/index.html >/dev/null
-          xvfb-run --auto-servernum pytest -m browser tests/
+          xvfb-run --auto-servernum python -m pytest -m browser tests/
 
   docker-smoke:
     name: Docker Build & Smoke Check
