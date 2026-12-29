@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: 'class',
   content: [
     "./frontend/**/*.html",
     "./frontend/**/*.js"
@@ -13,13 +14,33 @@ module.exports = {
       current: 'currentColor',
       inherit: 'inherit',
       white: '#FFFFFF',
-      black: '#1A1917',
+      black: '#0D1D15',
+      /* Canonical Nipun Ledger tokens */
+      ground: 'var(--ground)',
+      surface: 'var(--surface)',
+      surfaceAlt: 'var(--surface-2)',
+      line: 'var(--line)',
+      lineStrong: 'var(--line-strong)',
+      ink: 'var(--ink)',
+      inkSecondary: 'var(--ink-2)',
+      muted: 'var(--muted)',
+      accent: {
+        DEFAULT: 'var(--accent)',
+        hover: 'var(--accent-hover)',
+        on: 'var(--on-accent)',
+        tint: 'var(--accent-tint)',
+        border: 'var(--accent-border)'
+      },
+      field: {
+        DEFAULT: 'var(--field)',
+        on: 'var(--on-field)',
+        muted: 'var(--field-muted)',
+        line: 'var(--field-line)'
+      },
+      /* Backward-compatible semantic aliases */
       paper: 'var(--color-paper)',
       paperRaised: 'var(--color-paper-2)',
       ivory: 'var(--color-paper-3)',
-      ink: 'var(--color-ink)',
-      inkSecondary: 'var(--color-ink-2)',
-      muted: 'var(--color-muted)',
       rule: 'var(--color-rule)',
       ruleStrong: 'var(--color-rule-2)',
       forest: {
@@ -60,10 +81,10 @@ module.exports = {
       yellow: {
         400: 'var(--color-warning)'
       },
-      primary: 'var(--color-forest)',
-      primaryHover: 'var(--color-forest-hover)',
-      dark: 'var(--color-paper)',
-      slateDark: 'var(--color-paper-2)',
+      primary: 'var(--accent)',
+      primaryHover: 'var(--accent-hover)',
+      dark: 'var(--ground)',
+      slateDark: 'var(--surface)',
     },
     spacing: {
       '0': '0px',
@@ -104,17 +125,23 @@ module.exports = {
     },
     transitionProperty: {
       none: 'none',
-      all: 'color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter',
-      DEFAULT: 'color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter',
       colors: 'color, background-color, border-color, text-decoration-color, fill, stroke',
       opacity: 'opacity',
       shadow: 'box-shadow',
       transform: 'transform',
     },
     extend: {
+      borderRadius: {
+        DEFAULT: '6px',
+        md: '6px',
+        lg: '6px',
+        xl: '6px',
+        '2xl': '6px'
+      },
       fontFamily: {
         sans: ['var(--font-body)', 'sans-serif'],
-        serif: ['var(--font-display)', 'serif'],
+        display: ['var(--font-display)', 'sans-serif'],
+        serif: ['var(--font-display)', 'sans-serif'],
         mono: ['var(--font-mono)', 'monospace'],
       }
     }

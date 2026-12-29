@@ -4,679 +4,537 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Nipun is an explainable AI resume screening and candidate ranking platform with semantic skill matching for modern recruitment teams.">
+    <meta name="description" content="Nipun is an explainable AI resume screening and candidate ranking platform with semantic skill matching and configurable role weights.">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Nipun - AI Resume Screener & Ranking System</title>
-    <!-- App Icon / Favicon -->
+    <meta name="theme-color" content="#eaedf0">
+    <title>Nipun — Explainable AI Resume Screening &amp; Candidate Ranking</title>
+    <!-- Zero-FOUC Theme Bootstrap (must precede stylesheets) -->
+    <script>
+    (function(){try{var k='nipun-theme',p=localStorage.getItem(k);if(p!=='light'&&p!=='dark'&&p!=='system'){p='system';}var d=p==='dark'||(p==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.setAttribute('data-theme',d?'dark':'light');r.setAttribute('data-theme-preference',p);}catch(e){}})();
+    </script>
     <link rel="icon" type="image/svg+xml" href="assets/nipun_logo.svg">
-    <!-- Preload critical self-hosted fonts for Editorial Intelligence without FOUT -->
+    <!-- Primary typeface: Schibsted Grotesk with self-hosted DM Sans fallback -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
     <link rel="preload" href="assets/fonts/DMSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/Newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <!-- Self-hosted font declarations (Newsreader, DM Sans, IBM Plex Mono) -->
-    <link rel="stylesheet" href="assets/css/tailwind.min.css?v=35">
-    <link rel="stylesheet" href="assets/css/fonts.css?v=35">
-    <link rel="stylesheet" href="assets/css/tokens.css?v=35">
-    <link rel="stylesheet" href="assets/css/hallmark-base.css?v=35">
-    <link rel="stylesheet" href="assets/css/design-tokens.css?v=35">
-    <link rel="stylesheet" href="assets/css/base.css?v=35">
-    <link rel="stylesheet" href="assets/css/ats.css?v=35">
-    <link rel="stylesheet" href="assets/css/auth.css?v=35">
-    <link rel="stylesheet" href="assets/css/onboarding.css?v=35">
-    <link rel="stylesheet" href="assets/css/components.css?v=35">
-    <link rel="stylesheet" href="assets/css/recruiter.css?v=35">
-    <link rel="stylesheet" href="assets/css/landing.css?v=35">
-
-    <!-- Lucide Icons -->
-    <script defer src="assets/js/vendor/lucide.min.js"></script>
-    <!-- GSAP -->
-    <script defer src="assets/js/vendor/gsap.min.js"></script>
-    <script defer src="assets/js/vendor/ScrollTrigger.min.js"></script>
+    <link rel="stylesheet" href="assets/css/tailwind.min.css?v=36">
+    <link rel="stylesheet" href="assets/css/fonts.css?v=36">
+    <link rel="stylesheet" href="assets/css/tokens.css?v=36">
+    <link rel="stylesheet" href="assets/css/hallmark-base.css?v=36">
+    <link rel="stylesheet" href="assets/css/design-tokens.css?v=36">
+    <link rel="stylesheet" href="assets/css/base.css?v=36">
+    <link rel="stylesheet" href="assets/css/ats.css?v=36">
+    <link rel="stylesheet" href="assets/css/auth.css?v=36">
+    <link rel="stylesheet" href="assets/css/onboarding.css?v=36">
+    <link rel="stylesheet" href="assets/css/components.css?v=36">
+    <link rel="stylesheet" href="assets/css/recruiter.css?v=36">
+    <link rel="stylesheet" href="assets/css/landing.css?v=36">
+    <link rel="stylesheet" href="assets/css/theme.css?v=36">
 </head>
 
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
     <!-- Public Landing Page Container -->
-    <div id="landing-container" class="bg-paper min-h-[100dvh] text-ink relative">
-        <!-- Sticky Editorial Navbar -->
-        <header id="navbar-landing"
-            class="fixed top-0 left-0 right-0 z-50 py-4 transition-colors duration-300">
-            <div class="max-w-7xl mx-auto px-6 flex justify-between items-center">
-                <a href="index.html" id="landing-logo"
-                    class="flex items-center gap-2 font-bold text-ink text-lg hover:opacity-85 transition-opacity cursor-pointer no-underline">
-                    <img src="assets/nipun_logo.svg" alt="Nipun Logo" style="height: 32px; width: auto;">
-                    <span class="text-ink font-bold tracking-tight">Nipun</span>
+    <div id="landing-container">
+        <!-- Sticky Top Header -->
+        <header id="navbar-landing">
+            <div class="ledger-shell landing-header-inner">
+                <a href="index.html" id="landing-logo">
+                    <img src="assets/nipun_logo.svg" alt="Nipun logo" width="28" height="28">
+                    <span>Nipun</span>
                 </a>
-                <nav class="landing-desktop-nav items-center gap-8 text-sm font-medium text-inkSecondary">
-                    <a href="#features" class="hover:text-forest transition-colors no-underline">Features</a>
-                    <a href="#story" class="hover:text-forest transition-colors no-underline">Platform Story</a>
-                    <a href="#walkthrough" class="hover:text-forest transition-colors no-underline">How it Works</a>
-                    <a href="#faq" class="hover:text-forest transition-colors no-underline">FAQ</a>
+
+                <nav class="landing-desktop-nav" aria-label="Primary">
+                    <a href="#compare">Comparison</a>
+                    <a href="#layers">Analytical Layers</a>
+                    <a href="#how-it-works">How It Works</a>
+                    <a href="#portals">Portals</a>
+                    <a href="#faq">FAQ</a>
                 </nav>
-                <div class="landing-header-actions items-center gap-3">
-                    <button
-                        class="nav-login-btn px-4 py-2 text-sm font-semibold text-ink whitespace-nowrap hover:text-ink transition-colors border border-rule hover:bg-paperRaised rounded-lg" data-auth-modal="login">Sign
-                        In</button>
-                    <button
-                        class="nav-signup-btn px-4 py-2 text-sm font-semibold text-white whitespace-nowrap bg-forest hover:bg-forest-hover rounded-lg transition-colors duration-150" data-auth-modal="signup">Get
-                        Started</button>
+
+                <div class="landing-header-actions">
+                    <div class="theme-switcher theme-switcher--compact" role="group" aria-label="Color theme">
+                        <button type="button" class="theme-switcher-btn" data-theme-set="light" aria-pressed="false" aria-label="Light theme" title="Light theme">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+                        </button>
+                        <button type="button" class="theme-switcher-btn" data-theme-set="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                        </button>
+                        <button type="button" class="theme-switcher-btn" data-theme-set="system" aria-pressed="true" aria-label="System theme" title="System theme">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+                        </button>
+                    </div>
+                    <button type="button" class="nav-login-btn" data-auth-modal="login">Sign In</button>
+                    <button type="button" class="nav-signup-btn" data-auth-modal="signup">Get Started</button>
                 </div>
-                <!-- Mobile Navigation Toggle -->
-                <button id="landing-mobile-menu-btn" class="landing-mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="landing-mobile-drawer">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
+
+                <button type="button" id="landing-mobile-menu-btn" class="landing-mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="landing-mobile-drawer">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="4" y1="7" x2="20" y2="7"/>
+                        <line x1="4" y1="12" x2="20" y2="12"/>
+                        <line x1="4" y1="17" x2="20" y2="17"/>
+                    </svg>
                 </button>
             </div>
         </header>
 
-        <!-- Mobile Drawer Navigation -->
+        <!-- Mobile Slide-Out Drawer -->
         <div id="landing-mobile-drawer" class="landing-mobile-drawer hidden" aria-hidden="true">
             <div id="landing-mobile-backdrop" class="landing-mobile-backdrop"></div>
             <div class="landing-mobile-drawer-content">
                 <div class="landing-mobile-drawer-header">
-                    <div class="flex items-center gap-2 font-bold text-ink text-lg">
-                        <img src="assets/nipun_logo.svg" alt="Nipun Logo" style="height: 28px; width: auto;">
+                    <div class="landing-mobile-brand">
+                        <img src="assets/nipun_logo.svg" alt="Nipun logo" width="28" height="28">
                         <span>Nipun</span>
                     </div>
-                    <button id="landing-mobile-close-btn" class="close-modal-btn" aria-label="Close navigation menu">✕</button>
+                    <button type="button" id="landing-mobile-close-btn" class="close-modal-btn" aria-label="Close navigation menu">✕</button>
                 </div>
                 <div class="landing-mobile-drawer-nav">
-                    <a href="#features" class="landing-drawer-link">Features</a>
-                    <a href="#story" class="landing-drawer-link">Platform Story</a>
-                    <a href="#walkthrough" class="landing-drawer-link">How it Works</a>
+                    <a href="#compare" class="landing-drawer-link">Comparison</a>
+                    <a href="#layers" class="landing-drawer-link">Analytical Layers</a>
+                    <a href="#how-it-works" class="landing-drawer-link">How It Works</a>
+                    <a href="#portals" class="landing-drawer-link">Portals</a>
                     <a href="#faq" class="landing-drawer-link">FAQ</a>
                 </div>
+                <div class="landing-mobile-theme-row">
+                    <span>Theme</span>
+                    <div class="theme-switcher theme-switcher--compact" role="group" aria-label="Color theme">
+                        <button type="button" class="theme-switcher-btn" data-theme-set="light" aria-pressed="false" aria-label="Light theme">Light</button>
+                        <button type="button" class="theme-switcher-btn" data-theme-set="dark" aria-pressed="false" aria-label="Dark theme">Dark</button>
+                        <button type="button" class="theme-switcher-btn" data-theme-set="system" aria-pressed="true" aria-label="System theme">System</button>
+                    </div>
+                </div>
                 <div class="landing-mobile-drawer-actions">
-                    <button class="nav-login-btn" data-auth-modal="login">Sign In</button>
-                    <button class="nav-signup-btn" data-auth-modal="signup">Get Started</button>
+                    <button type="button" class="nav-login-btn" data-auth-modal="login">Sign In</button>
+                    <button type="button" class="nav-signup-btn" data-auth-modal="signup">Get Started</button>
                 </div>
             </div>
         </div>
 
-        <!-- Hero Section -->
-        <section id="hero"
-            class="relative min-h-[100dvh] pt-32 pb-20 flex items-center justify-center bg-paper overflow-hidden">
-            <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10 w-full">
-                <div class="text-left space-y-6">
-                    <h1 class="hero-headline text-4xl sm:text-5xl lg:text-6xl font-extrabold text-ink leading-normal">
-                        <span class="headline-line">AI Resume Screening</span>
-                        <span class="headline-line">&amp; Analytical</span>
-                        <span class="headline-line">Candidate Ranking</span>
-                    </h1>
-
-                    <p class="hero-subtitle text-base sm:text-lg text-inkSecondary max-w-xl">
-                        Screen resumes with semantic skill parity, transparent match scoring, and explainable AI insights — calibrated for hiring teams and ambitious talent.
-                    </p>
-
-                    <div class="hero-cta-group pt-2">
-                        <button
-                            class="nav-signup-btn hero-cta-primary px-6 py-3 font-semibold text-white bg-forest hover:bg-forest-hover rounded-xl transition-colors duration-150 flex items-center gap-2" data-auth-modal="signup">
-                            <span>Start Screening Free</span>
-                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                        </button>
-                        <a href="#walkthrough" class="hero-cta-secondary px-6 py-3 font-semibold text-ink bg-white border border-rule hover:bg-paperRaised rounded-xl transition-colors flex items-center gap-2">
-                            <span>See How it Works</span>
-                            <i data-lucide="chevron-down" class="w-4 h-4 text-forest"></i>
-                        </a>
-                    </div>
-
-                    <div class="hero-trust-strip">
-                        <div class="hero-trust-item">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                            <span>7 Parsing Layers</span>
+        <main id="main-content">
+            <!-- Hero Section -->
+            <section id="hero" class="hero-section">
+                <div class="ledger-shell">
+                    <div class="ledger-grid">
+                        <div class="col-lg-7">
+                            <h1 class="hero-headline">Every resume score, explained line by line.</h1>
+                            <p class="hero-lead" style="margin-top: 24px;">
+                                Nipun screens resumes against job descriptions using semantic skill matching, configurable role weights, and auditable component breakdowns built for hiring teams and candidates.
+                            </p>
+                            <div class="hero-cta-group">
+                                <button type="button" class="nav-signup-btn hero-cta-primary btn-lg" data-auth-modal="signup">Start Screening Free</button>
+                                <a href="#layers" class="btn-secondary btn-lg">Explore Seven Layers</a>
+                            </div>
+                            <ul class="hero-meta-list" aria-label="Platform capabilities summary">
+                                <li>
+                                    <span class="hero-meta-value">7 layers</span>
+                                    <span class="hero-meta-label">Sequential screening pipeline</span>
+                                </li>
+                                <li>
+                                    <span class="hero-meta-value">8 profiles</span>
+                                    <span class="hero-meta-label">Default role weight presets</span>
+                                </li>
+                                <li>
+                                    <span class="hero-meta-value">PDF / DOCX</span>
+                                    <span class="hero-meta-label">Structured resume ingestion</span>
+                                </li>
+                            </ul>
                         </div>
-                        <div class="hero-trust-item">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                            <span>Semantic Parity Matching</span>
-                        </div>
-                        <div class="hero-trust-item">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                            <span>Auditable Explainable AI</span>
+
+                        <div class="col-lg-5">
+                            <aside class="ledger-demo-panel" aria-label="Illustrative screening ledger preview">
+                                <div class="ledger-demo-head">
+                                    <h2 class="ledger-demo-title">Screening Ledger Preview</h2>
+                                    <span class="ledger-demo-note">Predefined sample data</span>
+                                </div>
+
+                                <div class="ledger-tablist" id="ledger-demo-tablist" role="tablist" aria-label="Illustrative examples">
+                                    <button type="button" role="tab" id="tab-demo-parsing" aria-controls="panel-demo-parsing" aria-selected="true" tabindex="0" class="ledger-tab">Parsing Sample</button>
+                                    <button type="button" role="tab" id="tab-demo-xai" aria-controls="panel-demo-xai" aria-selected="false" tabindex="-1" class="ledger-tab">Scoring Rationale</button>
+                                    <button type="button" role="tab" id="tab-demo-weights" aria-controls="panel-demo-weights" aria-selected="false" tabindex="-1" class="ledger-tab">Role Weights</button>
+                                </div>
+
+                                <!-- Sample 1: Parsing only (kept separate from Scoring Rationale) -->
+                                <div id="panel-demo-parsing" role="tabpanel" aria-labelledby="tab-demo-parsing" class="ledger-tabpanel">
+                                    <span class="sample-badge">Illustrative sample A · Document parsing</span>
+                                    <p class="sample-statement">Detected: 7.2 years engineering tenure</p>
+                                    <ul class="ledger-rows">
+                                        <li>
+                                            <span class="ledger-row-key">Input format</span>
+                                            <span class="ledger-row-val">PDF / DOCX text layer</span>
+                                        </li>
+                                        <li>
+                                            <span class="ledger-row-key">Parsed sections</span>
+                                            <span class="ledger-row-val">Experience, Skills, Education, Projects</span>
+                                        </li>
+                                        <li>
+                                            <span class="ledger-row-key">Tenure signal</span>
+                                            <span class="ledger-row-val ledger-row-val--accent">7.2 years engineering tenure</span>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <!-- Sample 2: Scoring rationale only (kept separate from Parsing Sample) -->
+                                <div id="panel-demo-xai" role="tabpanel" aria-labelledby="tab-demo-xai" class="ledger-tabpanel hidden" hidden>
+                                    <span class="sample-badge">Illustrative sample B · Explainable scoring</span>
+                                    <p class="sample-statement">Awarded 45/45 skills points</p>
+                                    <ul class="ledger-rows">
+                                        <li>
+                                            <span class="ledger-row-key">Skills evidence</span>
+                                            <span class="ledger-row-val ledger-row-val--accent">Matched Python, Docker, Kubernetes and PostgreSQL</span>
+                                        </li>
+                                        <li>
+                                            <span class="ledger-row-key">Experience check</span>
+                                            <span class="ledger-row-val ledger-row-val--warn">Required five years versus detected 4.2 years</span>
+                                        </li>
+                                        <li>
+                                            <span class="ledger-row-key">Component result</span>
+                                            <span class="ledger-row-val">Awarded 45/45 skills points</span>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <!-- Preset Viewer: Real default profiles from backend/services/policy/default_profiles.py -->
+                                <div id="panel-demo-weights" role="tabpanel" aria-labelledby="tab-demo-weights" class="ledger-tabpanel hidden" hidden>
+                                    <span class="sample-badge">Default profile weights</span>
+                                    <div class="profile-pills" id="ledger-profile-pills" role="group" aria-label="Choose role profile">
+                                        <button type="button" class="profile-pill" data-profile-key="general" aria-pressed="true">General</button>
+                                        <button type="button" class="profile-pill" data-profile-key="backend" aria-pressed="false">Backend</button>
+                                        <button type="button" class="profile-pill" data-profile-key="devops" aria-pressed="false">DevOps</button>
+                                        <button type="button" class="profile-pill" data-profile-key="frontend" aria-pressed="false">Frontend</button>
+                                        <button type="button" class="profile-pill" data-profile-key="fresher" aria-pressed="false">Fresh Grad</button>
+                                    </div>
+                                    <p id="ledger-profile-summary" class="small-copy" style="margin: 0 0 14px 0;">General Software Engineer: Balanced scoring profile for general software engineering positions (Mid).</p>
+                                    <div class="weight-bars">
+                                        <div class="weight-bar-row">
+                                            <span class="weight-bar-label">Skills</span>
+                                            <div class="weight-bar-track"><div id="weight-bar-skills" class="weight-bar-fill" style="width: 50%;"></div></div>
+                                            <span id="weight-val-skills" class="weight-bar-value">50%</span>
+                                        </div>
+                                        <div class="weight-bar-row">
+                                            <span class="weight-bar-label">Experience</span>
+                                            <div class="weight-bar-track"><div id="weight-bar-experience" class="weight-bar-fill" style="width: 25%;"></div></div>
+                                            <span id="weight-val-experience" class="weight-bar-value">25%</span>
+                                        </div>
+                                        <div class="weight-bar-row">
+                                            <span class="weight-bar-label">Education</span>
+                                            <div class="weight-bar-track"><div id="weight-bar-education" class="weight-bar-fill" style="width: 15%;"></div></div>
+                                            <span id="weight-val-education" class="weight-bar-value">15%</span>
+                                        </div>
+                                        <div class="weight-bar-row">
+                                            <span class="weight-bar-label">Projects</span>
+                                            <div class="weight-bar-track"><div id="weight-bar-projects" class="weight-bar-fill" style="width: 10%;"></div></div>
+                                            <span id="weight-val-projects" class="weight-bar-value">10%</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="ledger-demo-foot">
+                                    Illustrative samples are separate examples using static predefined data. No live API calls are made here.
+                                </div>
+                            </aside>
                         </div>
                     </div>
                 </div>
+            </section>
 
-                <div class="hero-mockup-container relative flex justify-center lg:justify-end">
-                    <div
-                        class="hero-mockup-wrapper w-full max-w-[460px] bg-paperRaised border border-rule rounded-2xl p-6 shadow-premium relative [transform-style:preserve-3d]">
-                        <div
-                            class="eval-header border-b border-rule pb-3 mb-4 flex justify-between items-center">
-                            <span class="text-xs font-semibold text-ink">Semantic Evaluation Matrix</span>
-                            <span class="text-xs text-forest font-mono">Product Preview</span>
+            <!-- Conventional vs Evidence-Based Comparison -->
+            <section id="compare" class="ledger-section">
+                <div class="ledger-shell">
+                    <div class="ledger-grid">
+                        <div class="col-lg-8">
+                            <h2 class="section-heading">Conventional keyword filters versus evidence-based screening</h2>
+                            <p class="section-lead">Exact string matching misses qualified applicants who phrase skills differently and leaves recruiters defending unexplained totals. Nipun anchors every score in structured evidence.</p>
                         </div>
+                    </div>
 
-                        <div class="space-y-4">
-                            <div class="flex justify-between items-center">
-                                <span class="text-sm font-semibold text-ink">Senior Backend Engineer</span>
-                                <span
-                                    class="text-xs px-2 py-0.5 rounded border border-forest/20 bg-forest/5 text-forest font-medium">Sample Benchmark</span>
-                            </div>
+                    <div class="compare-table-wrap">
+                        <table class="compare-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Dimension</th>
+                                    <th scope="col">Conventional Keyword Filter</th>
+                                    <th scope="col">Nipun Evidence-Based Screening</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="compare-dim">Skill matching</td>
+                                    <td class="compare-conv">Rejects valid aliases when resume text does not match an exact substring.</td>
+                                    <td class="compare-nipun">Resolves conceptual equivalents and technical abbreviations (for example, JS / ES6 / JavaScript or K8s / Kubernetes).</td>
+                                </tr>
+                                <tr>
+                                    <td class="compare-dim">Scoring weights</td>
+                                    <td class="compare-conv">One opaque ranking formula applied identically across senior and entry-level roles.</td>
+                                    <td class="compare-nipun">Configurable profile weights across Skills, Experience, Education, and Projects, plus custom overrides per screening run.</td>
+                                </tr>
+                                <tr>
+                                    <td class="compare-dim">Explainability</td>
+                                    <td class="compare-conv">Returns a bare percentage without showing what earned or lost points.</td>
+                                    <td class="compare-nipun">Reports matched skills, missing requirements, tenure comparisons, and component-level point rationales.</td>
+                                </tr>
+                                <tr>
+                                    <td class="compare-dim">Candidate feedback</td>
+                                    <td class="compare-conv">No visibility into how resume revisions change alignment with a target role.</td>
+                                    <td class="compare-nipun">Tracks resume versions, highlights missing skills, and stores actionable improvement recommendations for candidates.</td>
+                                </tr>
+                                <tr>
+                                    <td class="compare-dim">Access boundaries</td>
+                                    <td class="compare-conv">Shared spreadsheets and ad-hoc email threads weaken applicant privacy.</td>
+                                    <td class="compare-nipun">Firebase Authentication with role-based access control separating candidate and recruiter workspaces.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
 
-                            <div class="space-y-2">
-                                <div class="flex justify-between text-xs text-inkSecondary">
-                                    <span>Python (FastAPI & AsyncIO)</span>
-                                    <span class="font-semibold text-forest font-mono num">95%</span>
-                                </div>
-                                <div class="w-full bg-ivory border border-rule h-1.5 rounded-full overflow-hidden">
-                                    <div class="h-full bg-forest w-[95%]"></div>
-                                </div>
-                            </div>
-                            <div class="space-y-2">
-                                <div class="flex justify-between text-xs text-inkSecondary">
-                                    <span>Cloud & Distributed Systems (K8s)</span>
-                                    <span class="font-semibold text-forest font-mono num">88%</span>
-                                </div>
-                                <div class="w-full bg-ivory border border-rule h-1.5 rounded-full overflow-hidden">
-                                    <div class="h-full bg-forest w-[88%]"></div>
-                                </div>
-                            </div>
-                            <div class="space-y-2">
-                                <div class="flex justify-between text-xs text-inkSecondary">
-                                    <span>Database Architecture (PostgreSQL)</span>
-                                    <span class="font-semibold text-forest font-mono num">82%</span>
-                                </div>
-                                <div class="w-full bg-ivory border border-rule h-1.5 rounded-full overflow-hidden">
-                                    <div class="h-full bg-forest w-[82%]"></div>
-                                </div>
-                            </div>
+            <!-- Full-Width Seven Analytical Layers Ledger -->
+            <section id="layers" class="ledger-section">
+                <div class="ledger-shell">
+                    <div class="ledger-grid">
+                        <div class="col-lg-8">
+                            <h2 class="section-heading">Seven analytical layers from raw document to explainable score</h2>
+                            <p class="section-lead">Each layer produces inspectable intermediate data that feeds the next stage of the evaluation pipeline.</p>
                         </div>
+                    </div>
 
-                        <div class="hero-mockup-xai">
-                            <span class="hero-xai-tag">ILLUSTRATIVE XAI BREAKDOWN</span>
-                            <span>Awarded 45/45 skills points: evaluated 6+ yrs production experience matching target backend architecture criteria.</span>
-                        </div>
+                    <div class="layers-ledger">
+                        <article class="layer-row">
+                            <div class="layer-index">01</div>
+                            <div class="layer-heading"><h3>AI Resume Intelligence</h3></div>
+                            <p class="layer-desc">Parses PDF and DOCX resumes into structured technical skills, career tenure, education records, and project summaries.</p>
+                            <div class="layer-output">Sample output: Detected: 7.2 years engineering tenure</div>
+                        </article>
+                        <article class="layer-row">
+                            <div class="layer-index">02</div>
+                            <div class="layer-heading"><h3>Semantic Skill Mapping</h3></div>
+                            <p class="layer-desc">Maps extracted competencies into conceptual similarity space so abbreviations, aliases, and domain phrasing align accurately.</p>
+                            <div class="layer-output">Example equivalence: JS / ES6 / ECMAScript matched to JavaScript</div>
+                        </article>
+                        <article class="layer-row">
+                            <div class="layer-index">03</div>
+                            <div class="layer-heading"><h3>Adaptive Candidate Scoring</h3></div>
+                            <p class="layer-desc">Applies role-specific coefficients across Skills, Experience, Education, and Projects, with optional custom weights per run.</p>
+                            <div class="layer-output">DevOps preset: Skills 45%, Experience 30%, Education 5%, Projects 20%</div>
+                        </article>
+                        <article class="layer-row">
+                            <div class="layer-index">04</div>
+                            <div class="layer-heading"><h3>Explainable AI Insights</h3></div>
+                            <p class="layer-desc">Explains how each component score was reached with matched skills, missing qualifications, and experience comparisons.</p>
+                            <div class="layer-output">Sample rationale: Matched Python, Docker, Kubernetes and PostgreSQL / Required five years versus detected 4.2 years / Awarded 45/45 skills points</div>
+                        </article>
+                        <article class="layer-row">
+                            <div class="layer-index">05</div>
+                            <div class="layer-heading"><h3>Recruiter Analytics</h3></div>
+                            <p class="layer-desc">Aggregates screening totals, average match scores, experience distributions, and recurring missing skills across saved runs.</p>
+                            <div class="layer-output">Workspace views: Pool summaries, saved job descriptions, screening history</div>
+                        </article>
+                        <article class="layer-row">
+                            <div class="layer-index">06</div>
+                            <div class="layer-heading"><h3>Resume Version Tracking</h3></div>
+                            <p class="layer-desc">Preserves candidate resume revisions with historical match scores and side-by-side snapshot comparison against target roles.</p>
+                            <div class="layer-output">Candidate view: Timeline history, version comparison modal, recommendation status</div>
+                        </article>
+                        <article class="layer-row">
+                            <div class="layer-index">07</div>
+                            <div class="layer-heading"><h3>Multi-Agent Sequential Pipeline</h3></div>
+                            <p class="layer-desc">Orchestrates ingestion, parsing, semantic matching, scoring, and explanation stages sequentially with structured context handoffs.</p>
+                            <div class="layer-output">Flow: Ingest → Parse → Match → Score → Explain</div>
+                        </article>
+                    </div>
+                </div>
+            </section>
 
-                        <div
-                            class="floating-badge-1 absolute -top-6 -left-6 bg-paperRaised border border-rule px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-card text-xs text-ink pointer-events-none">
-                            <i data-lucide="check" class="w-3.5 h-3.5 text-forest"></i>
-                            <span>Semantic Parity</span>
+            <!-- How It Works -->
+            <section id="how-it-works" class="ledger-section">
+                <div class="ledger-shell">
+                    <div class="ledger-grid">
+                        <div class="col-lg-8">
+                            <h2 class="section-heading">How an evaluation runs</h2>
+                            <p class="section-lead">From uploading PDF or DOCX files to reviewing component-level explanations, the workflow follows three clear steps.</p>
                         </div>
-                        <div
-                            class="floating-badge-2 absolute -bottom-6 -right-6 bg-paperRaised border border-rule px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-card text-xs text-ink pointer-events-none">
-                            <i data-lucide="check" class="w-3.5 h-3.5 text-forest"></i>
-                            <span>Explainable AI</span>
+                    </div>
+
+                    <div class="pipeline-steps">
+                        <div class="pipeline-step">
+                            <span class="pipeline-step-num">Step 01</span>
+                            <h3>Ingest documents</h3>
+                            <p>Upload candidate resumes (PDF or DOCX) alongside a job description or pick a saved JD from the recruiter library.</p>
                         </div>
-                        <div
-                            class="floating-badge-3 absolute top-1/2 -right-8 bg-forest text-white font-bold px-3 py-1.5 rounded-full shadow-card text-xs pointer-events-none font-mono num">
-                            92% Fit
+                        <div class="pipeline-step">
+                            <span class="pipeline-step-num">Step 02</span>
+                            <h3>Resolve semantic alignment</h3>
+                            <p>Extract structured competencies and compare acronyms, synonyms, and tenure requirements conceptually against the target role.</p>
+                        </div>
+                        <div class="pipeline-step">
+                            <span class="pipeline-step-num">Step 03</span>
+                            <h3>Inspect calibrated scores</h3>
+                            <p>Review ranked candidate cards, component weight breakdowns, missing skills, and tailored improvement actions for candidates.</p>
                         </div>
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        <!-- Problem Story Section -->
-        <section id="story" class="relative w-full bg-paper min-h-[100dvh] flex flex-col items-center justify-center px-6 py-20 overflow-hidden">
-            <div class="story-container max-w-3xl w-full mx-auto px-6 text-center flex flex-col items-center justify-center my-auto">
-                <span class="section-kicker">THE SCREENING DILEMMA</span>
-                <h2 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-ink mb-12 tracking-tight">Why Keyword Filters Break Modern Technical Hiring</h2>
-                <div class="story-list w-full space-y-8 sm:space-y-10">
-                    <div class="story-element is-active text-xl sm:text-2xl md:text-3xl font-medium transition-colors duration-300">
-                        <span class="num font-bold font-mono">1,000+</span> resumes flood technical job openings every month.
-                    </div>
-                    <div class="story-element text-xl sm:text-2xl md:text-3xl font-medium transition-colors duration-300">
-                        Hours consumed manually cross-referencing keyword variations.
-                    </div>
-                    <div class="story-element text-xl sm:text-2xl md:text-3xl font-medium transition-colors duration-300">
-                        Qualified applicants eliminated by rigid string-match filters.
-                    </div>
-                    <div class="story-element text-xl sm:text-2xl md:text-3xl story-highlight font-bold transition-colors duration-300">
-                        Nipun evaluates semantic relevance, candidate experience, and role alignment.
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Features Sticky Stacking Section -->
-        <section id="features" class="pt-12 pb-36 sm:pb-48 bg-paper relative">
-            <div class="max-w-4xl mx-auto px-6 text-center mb-8 features-header">
-                <span class="section-kicker">SYSTEM CAPABILITIES</span>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-ink mb-4">Seven Analytical Layers of Hiring Intelligence</h2>
-                <p class="text-inkSecondary">From multi-format resume ingestion to explainable candidate score breakdowns, Nipun brings consistency and transparency to technical screening.</p>
-            </div>
-
-            <div class="max-w-3xl mx-auto px-6 features-container">
-                <!-- Card 1 -->
-                <div class="feature-card-wrapper">
-                    <div
-                        class="feature-card w-full h-full rounded-2xl p-6 sm:p-8 flex flex-col bg-paperRaised border border-rule shadow-card">
-                        <div>
-                            <div class="text-forest mb-4"><i data-lucide="brain-circuit" class="w-8 h-8"></i></div>
-                            <h3 class="text-xl font-bold text-ink mb-2">1. AI Resume Intelligence</h3>
-                            <p class="text-inkSecondary text-sm">Deep structural text parsing that maps candidate technical competencies, career tenure, and verified achievements from PDF or DOCX.</p>
-                        </div>
-                        <div
-                            class="bg-ivory rounded-xl mt-4 border border-rule p-4 font-mono text-xs text-inkSecondary overflow-hidden card-preview-well">
-                            <span class="text-forest font-semibold">> parsing resume structure…</span><br>
-                            <span>Detected: 7.2 years engineering tenure</span><br>
-                            <span>Extracted: Python, FastAPI, Docker, Kubernetes, PostgreSQL</span>
+            <!-- Single `--field` Section: Candidate & Recruiter Entrypoints -->
+            <section id="portals" class="field-section">
+                <div class="ledger-shell">
+                    <div class="ledger-grid">
+                        <div class="col-lg-8">
+                            <h2 class="section-heading">Two workspaces, one consistent scoring model</h2>
+                            <p class="section-lead">Choose the workspace that matches your role. Account setup guides new users through Candidate or Recruiter onboarding immediately after sign-up.</p>
                         </div>
                     </div>
-                </div>
 
-                <!-- Card 2 -->
-                <div class="feature-card-wrapper">
-                    <div
-                        class="feature-card w-full h-full rounded-2xl p-6 sm:p-8 flex flex-col bg-paperRaised border border-rule shadow-card">
-                        <div>
-                            <div class="text-forest mb-4"><i data-lucide="git-branch" class="w-8 h-8"></i></div>
-                            <h3 class="text-xl font-bold text-ink mb-2">2. Semantic Skill Mapping</h3>
-                            <p class="text-inkSecondary text-sm">Translates extracted competencies into a multi-dimensional semantic space comparing technical aliases, acronyms, and conceptual equivalents.</p>
-                        </div>
-                        <div
-                            class="bg-ivory rounded-xl mt-4 border border-rule p-4 flex gap-4 items-center justify-center card-preview-well">
-                            <div
-                                class="flex-1 bg-paperRaised border border-forest/30 p-2.5 rounded-lg text-center">
-                                <span class="text-xs text-forest font-medium font-mono">JS / ES6 / ECMAScript</span>
-                            </div>
-                            <div class="text-muted">↔</div>
-                            <div
-                                class="flex-1 bg-paperRaised border border-forest/30 p-2.5 rounded-lg text-center">
-                                <span class="text-xs text-forest font-medium font-mono">JavaScript (Semantic Concept Match)</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 3 -->
-                <div class="feature-card-wrapper">
-                    <div
-                        class="feature-card w-full h-full rounded-2xl p-6 sm:p-8 flex flex-col bg-paperRaised border border-rule shadow-card">
-                        <div>
-                            <div class="text-forest mb-4"><i data-lucide="sliders" class="w-8 h-8"></i></div>
-                            <h3 class="text-xl font-bold text-ink mb-2">3. Adaptive Candidate Scoring</h3>
-                            <p class="text-inkSecondary text-sm">Allows hiring teams to calibrate component coefficients dynamically across role profiles like Backend, DevOps, or Fresh Graduates.</p>
-                        </div>
-                        <div
-                            class="bg-ivory rounded-xl mt-4 border border-rule p-4 grid grid-cols-4 gap-2 text-center items-center card-preview-well">
+                    <div class="portal-grid">
+                        <div class="portal-panel">
                             <div>
-                                <div class="text-[10px] text-muted font-mono uppercase">Skills</div>
-                                <div class="text-xs font-bold text-ink font-mono">45%</div>
+                                <h3>Recruiter Workspace</h3>
+                                <p>Run repeatable batch screening, save reusable job descriptions, tune role weights, and inspect candidate quick-view breakdowns.</p>
+                                <ul class="portal-list">
+                                    <li>Batch PDF/DOCX screening against saved or new JDs</li>
+                                    <li>8 default scoring profiles plus custom weight overrides</li>
+                                    <li>Screening history and aggregate talent-pool analytics</li>
+                                </ul>
                             </div>
+                            <div class="portal-actions">
+                                <button type="button" class="btn-field-primary nav-signup-btn" data-auth-modal="signup">Start Free Screening</button>
+                                <button type="button" class="btn-field-secondary" data-auth-modal="login">Recruiter Sign In</button>
+                            </div>
+                        </div>
+
+                        <div class="portal-panel">
                             <div>
-                                <div class="text-[10px] text-muted font-mono uppercase">Exp</div>
-                                <div class="text-xs font-bold text-ink font-mono">30%</div>
+                                <h3>Candidate Workspace</h3>
+                                <p>Evaluate how your resume aligns with a target job description, track revisions over time, and act on concrete skill-gap feedback.</p>
+                                <ul class="portal-list">
+                                    <li>Clear matched, extracted, and missing skills lists</li>
+                                    <li>Resume version timeline and side-by-side comparison</li>
+                                    <li>Actionable improvement recommendations with completion status</li>
+                                </ul>
                             </div>
-                            <div>
-                                <div class="text-[10px] text-muted font-mono uppercase">Edu</div>
-                                <div class="text-xs font-bold text-ink font-mono">5%</div>
-                            </div>
-                            <div>
-                                <div class="text-[10px] text-muted font-mono uppercase">Projects</div>
-                                <div class="text-xs font-bold text-ink font-mono">20%</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 4 -->
-                <div class="feature-card-wrapper">
-                    <div
-                        class="feature-card w-full h-full rounded-2xl p-6 sm:p-8 flex flex-col bg-paperRaised border border-rule shadow-card">
-                        <div>
-                            <div class="text-forest mb-4"><i data-lucide="help-circle" class="w-8 h-8"></i></div>
-                            <h3 class="text-xl font-bold text-ink mb-2">4. Explainable AI Insights</h3>
-                            <p class="text-inkSecondary text-sm">Detailed scoring explanations telling hiring teams exactly why a candidate matching score was awarded — with auditable evidence.</p>
-                        </div>
-                        <div
-                            class="bg-ivory rounded-xl mt-4 border border-rule p-4 text-xs text-inkSecondary space-y-1 overflow-y-auto card-preview-well">
-                            <span class="text-forest font-semibold">✓ Awarded 45/45 skills points</span>: Matched Python, Docker, Kubernetes, PostgreSQL.<br>
-                            <span class="text-warning font-semibold">⚠ Reduced 5 points for experience</span>: Required 5 years, candidate verified with 4.2 years.
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 5 -->
-                <div class="feature-card-wrapper">
-                    <div
-                        class="feature-card w-full h-full rounded-2xl p-6 sm:p-8 flex flex-col bg-paperRaised border border-rule shadow-card">
-                        <div>
-                            <div class="text-forest mb-4"><i data-lucide="bar-chart-3" class="w-8 h-8"></i></div>
-                            <h3 class="text-xl font-bold text-ink mb-2">5. Recruiter Analytics</h3>
-                            <p class="text-inkSecondary text-sm">Dashboard metrics summarizing talent pools, average match scores, common missing requirements, and pipeline efficiency.</p>
-                        </div>
-                        <div
-                            class="bg-ivory rounded-xl mt-4 border border-rule p-4 flex justify-around items-center card-preview-well">
-                            <div class="text-center">
-                                <div class="text-2xl font-bold text-ink font-mono">24</div>
-                                <div class="text-[10px] text-muted font-mono uppercase">Screened</div>
-                            </div>
-                            <div class="text-center">
-                                <div class="text-2xl font-bold text-forest font-mono">82%</div>
-                                <div class="text-[10px] text-muted font-mono uppercase">Avg Match</div>
-                            </div>
-                            <div class="text-center">
-                                <div class="text-2xl font-bold text-ink font-mono">8.4</div>
-                                <div class="text-[10px] text-muted font-mono uppercase">Avg Exp (Yrs)</div>
+                            <div class="portal-actions">
+                                <button type="button" class="btn-field-primary nav-login-btn" data-auth-modal="login">Candidate Portal</button>
+                                <button type="button" class="btn-field-secondary" data-auth-modal="signup">Create Candidate Account</button>
                             </div>
                         </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- Card 6 -->
-                <div class="feature-card-wrapper">
-                    <div
-                        class="feature-card w-full h-full rounded-2xl p-6 sm:p-8 flex flex-col bg-paperRaised border border-rule shadow-card">
-                        <div>
-                            <div class="text-forest mb-4"><i data-lucide="history" class="w-8 h-8"></i></div>
-                            <h3 class="text-xl font-bold text-ink mb-2">6. Resume Version Tracking</h3>
-                            <p class="text-inkSecondary text-sm">Tracks candidate career progression across resume revisions with score timeline comparisons and improvement indicators.</p>
-                        </div>
-                        <div
-                            class="bg-ivory rounded-xl mt-4 border border-rule p-4 flex gap-2 justify-center items-center card-preview-well">
-                            <div class="px-3 py-1.5 rounded bg-paperRaised border border-rule text-[11px] text-inkSecondary font-mono">Version 1 (62% Fit)</div>
-                            <div class="text-muted">→</div>
-                            <div
-                                class="px-3 py-1.5 rounded bg-forest/10 border border-forest/30 text-[11px] text-forest font-bold font-mono">
-                                Version 2 (82.5% Fit)</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 7 -->
-                <div class="feature-card-wrapper">
-                    <div
-                        class="feature-card w-full h-full rounded-2xl p-6 sm:p-8 flex flex-col bg-paperRaised border border-rule shadow-card">
-                        <div>
-                            <div class="text-forest mb-4"><i data-lucide="git-merge" class="w-8 h-8"></i></div>
-                            <h3 class="text-xl font-bold text-ink mb-2">7. Multi-Agent Sequential Pipeline</h3>
-                            <p class="text-inkSecondary text-sm">Sequential orchestration pipeline carrying request contexts across semantic, xai, and mapping layers with auditable trace logs.</p>
-                        </div>
-                        <div
-                            class="bg-ivory rounded-xl mt-4 border border-rule p-4 flex justify-between items-center text-[10px] font-medium text-inkSecondary font-mono card-preview-well">
-                            <span>Ingest</span> <span class="text-muted">→</span> <span>Parse</span> <span class="text-muted">→</span> <span>Match</span> <span class="text-muted">→</span> <span>Score</span> <span class="text-muted">→</span>
-                            <span class="text-forest font-bold">Explain</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Product Walkthrough Sticky Section -->
-        <section id="walkthrough" class="py-24 bg-paper relative">
-            <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-                <div class="walkthrough-steps-col space-y-8">
-                    <div class="walkthrough-header space-y-4">
-                        <span class="section-kicker">WORKFLOW ARCHITECTURE</span>
-                        <h2 class="text-3xl sm:text-4xl font-extrabold text-ink">How the Evaluation Engine Works</h2>
-                        <p class="text-inkSecondary max-w-md">Follow the automated pipeline from the initial document upload up
-                            to explainable recruiter insights.</p>
-                    </div>
-
-                    <div class="walkthrough-steps-list space-y-12 lg:space-y-20 pt-2 pb-20">
-                        <div class="walkthrough-text-block is-active border-l-2 border-forest pl-6 cursor-pointer"
-                            data-step-index="0" data-visual-target="visual-upload">
-                            <h3 class="text-lg font-bold text-ink">Step 1: Document Ingestion</h3>
-                            <p class="text-inkSecondary text-sm">Candidates or recruiters upload PDF or Word documents
-                                directly into the screening zone.</p>
-                        </div>
-                        <div class="walkthrough-text-block border-l-2 border-rule pl-6 cursor-pointer"
-                            data-step-index="1" data-visual-target="visual-match">
-                            <h3 class="text-lg font-bold text-ink">Step 2: Semantic Matching</h3>
-                            <p class="text-inkSecondary text-sm">Our parsing algorithms resolve abbreviations, synonyms,
-                                and context matches against job descriptions.</p>
-                        </div>
-                        <div class="walkthrough-text-block border-l-2 border-rule pl-6 cursor-pointer"
-                            data-step-index="2" data-visual-target="visual-analytics">
-                            <h3 class="text-lg font-bold text-ink">Step 3: Analytical Calibration & XAI</h3>
-                            <p class="text-inkSecondary text-sm">Dynamic match score timelines, xai breakdowns, and
-                                prioritized improvements appear instantly on the dashboard.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="walkthrough-visual-col">
-                    <div
-                        class="walkthrough-visual-container relative" data-active-step="0">
-                    <!-- Top Telemetry Header -->
-                    <div class="workflow-grid-telemetry-header">
-                        <div class="flex items-center gap-2">
-                            <span class="workflow-telemetry-tag">PIPELINE MONITOR</span>
-                            <span class="workflow-telemetry-sub font-mono text-[11px] text-inkSecondary">7-LAYER EVALUATION MATRIX</span>
-                        </div>
-                        <div class="workflow-telemetry-status flex items-center gap-1.5 font-mono text-[11px] text-forest font-semibold">
-                            <span class="workflow-pulse-dot"></span>
-                            <span>ACTIVE · 384-DIM PARITY</span>
-                        </div>
-                    </div>
-
-                    <!-- Centered Workflow Grid Canvas & Animation -->
-                    <div class="workflow-grid-canvas">
-                        <!-- Subtle Background Precision Grid -->
-                        <svg class="workflow-grid-svg" aria-hidden="true" width="100%" height="100%">
-                            <defs>
-                                <pattern id="wf-grid-pattern" width="28" height="28" patternUnits="userSpaceOnUse">
-                                    <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(30, 58, 47, 0.05)" stroke-width="1" />
-                                    <circle cx="28" cy="0" r="1" fill="rgba(30, 58, 47, 0.15)" />
-                                </pattern>
-                            </defs>
-                            <rect width="100%" height="100%" fill="url(#wf-grid-pattern)" />
-                        </svg>
-
-                        <!-- Evaluation Pipeline Stage Indicators with Flowing Data Stream -->
-                        <div class="workflow-pipeline-nodes" role="group" aria-label="Evaluation pipeline stages">
-                            <div class="workflow-grid-node is-active" data-step-node="0">
-                                <span class="wf-node-index font-mono">01</span>
-                                <span class="wf-node-label">Ingest</span>
-                                <span class="wf-node-meta font-mono">OCR / Parse</span>
-                            </div>
-                            <div class="workflow-node-connector" aria-hidden="true">
-                                <div class="wf-connector-line">
-                                    <div class="wf-pulse-particle"></div>
-                                </div>
-                            </div>
-                            <div class="workflow-grid-node" data-step-node="1">
-                                <span class="wf-node-index font-mono">02</span>
-                                <span class="wf-node-label">Semantic</span>
-                                <span class="wf-node-meta font-mono">Concept Fit</span>
-                            </div>
-                            <div class="workflow-node-connector" aria-hidden="true">
-                                <div class="wf-connector-line">
-                                    <div class="wf-pulse-particle"></div>
-                                </div>
-                            </div>
-                            <div class="workflow-grid-node" data-step-node="2">
-                                <span class="wf-node-index font-mono">03</span>
-                                <span class="wf-node-label">XAI Score</span>
-                                <span class="wf-node-meta font-mono">Calibrated</span>
-                            </div>
+            <!-- FAQ Section -->
+            <section id="faq" class="ledger-section">
+                <div class="ledger-shell">
+                    <div class="ledger-grid">
+                        <div class="col-lg-4">
+                            <h2 class="section-heading">Frequently asked questions</h2>
+                            <p class="section-lead">Straight answers about semantic matching, score transparency, role weights, and data isolation.</p>
                         </div>
 
-                        <!-- Active Step Interactive Panels Centered Within Grid -->
-                        <div class="workflow-panels-stage relative">
-                            <div id="visual-upload"
-                                class="walkthrough-visual-panel w-full max-w-[340px] text-center pointer-events-none opacity-0">
-                                <div class="workflow-step-card space-y-2">
-                                    <div class="workflow-step-icon">
-                                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-                                    </div>
-                                    <p class="text-sm font-bold text-ink">candidate_resume.pdf</p>
-                                    <p class="text-xs text-inkSecondary font-mono">Ready to parse · 7.2 yrs tenure</p>
-                                    <div class="pt-2 flex items-center justify-center gap-1.5 text-[11px] font-mono text-forest">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-forest animate-pulse"></span>
-                                        <span>Multi-layer structural tokenization</span>
+                        <div class="col-lg-8">
+                            <div class="faq-list">
+                                <div class="faq-item">
+                                    <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-1" id="faq-btn-1">
+                                        <span>How does semantic matching differ from legacy keyword ATS filters?</span>
+                                        <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                    </button>
+                                    <div id="faq-panel-1" role="region" aria-labelledby="faq-btn-1" class="faq-panel hidden">
+                                        Keyword filters require exact text matches and reject applicants who use valid abbreviations or synonyms such as K8s for Kubernetes or ECMAScript for JavaScript. Nipun compares competencies semantically so conceptual equivalents register accurately.
                                     </div>
                                 </div>
-                            </div>
 
-                            <div id="visual-match"
-                                class="walkthrough-visual-panel w-full max-w-[340px] text-center pointer-events-none opacity-0"
-                                style="display: none;">
-                                <div class="workflow-step-card space-y-2">
-                                    <div class="workflow-step-parity-badge">
-                                        <span class="text-ink font-semibold">Kubernetes</span>
-                                        <span class="text-forest font-bold">↔</span>
-                                        <span class="text-ink font-semibold">K8s Cluster Ops</span>
-                                    </div>
-                                    <p class="text-sm font-bold text-ink">Concept Parity Match</p>
-                                    <p class="text-xs text-forest font-medium">Semantic concept alignment · 0.88 Cosine Fit</p>
-                                    <div class="pt-2 flex items-center justify-center gap-1.5 text-[11px] font-mono text-muted">
-                                        <span>Resolved via 384-dimensional domain embeddings</span>
+                                <div class="faq-item">
+                                    <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-2" id="faq-btn-2">
+                                        <span>How does Nipun explain candidate match scores?</span>
+                                        <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                    </button>
+                                    <div id="faq-panel-2" role="region" aria-labelledby="faq-btn-2" class="faq-panel hidden">
+                                        Every screening breaks down scores across Skills, Experience, Education, and Projects. Each result displays matched and missing skills alongside natural-language rationales stating which criteria were satisfied or fell short.
                                     </div>
                                 </div>
-                            </div>
 
-                            <div id="visual-analytics"
-                                class="walkthrough-visual-panel w-full max-w-[340px] text-center pointer-events-none opacity-0"
-                                style="display: none;">
-                                <div class="workflow-step-card space-y-2">
-                                    <div class="text-3xl font-extrabold text-forest mb-1 num font-mono">82.5%</div>
-                                    <p class="text-sm font-bold text-ink">High Fit Candidate</p>
-                                    <p class="text-xs text-inkSecondary">Evaluated under Backend Engineer Profile</p>
-                                    <div class="pt-2 flex items-center justify-center gap-1.5 text-[11px] font-mono text-forest">
-                                        <span>Skills (45%) + Exp (30%) + Projects (20%) + Edu (5%)</span>
+                                <div class="faq-item">
+                                    <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-3" id="faq-btn-3">
+                                        <span>Can hiring teams customize scoring weights per role?</span>
+                                        <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                    </button>
+                                    <div id="faq-panel-3" role="region" aria-labelledby="faq-btn-3" class="faq-panel hidden">
+                                        Yes. Recruiters can select from 8 built-in profiles (including General Software Engineer, Backend Developer, Frontend Developer, AI Engineer, Data Scientist, DevOps Engineer, Cybersecurity Engineer, and Fresh Graduate) or customize component weights and thresholds before running a screening.
+                                    </div>
+                                </div>
+
+                                <div class="faq-item">
+                                    <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-4" id="faq-btn-4">
+                                        <span>How do candidates use Nipun?</span>
+                                        <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                    </button>
+                                    <div id="faq-panel-4" role="region" aria-labelledby="faq-btn-4" class="faq-panel hidden">
+                                        Candidates upload resumes against a target job description to inspect extracted, matched, and missing skills, review version history snapshots, and track improvement recommendations directly inside the Candidate Portal.
+                                    </div>
+                                </div>
+
+                                <div class="faq-item">
+                                    <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-5" id="faq-btn-5">
+                                        <span>How are accounts and applicant records isolated?</span>
+                                        <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                    </button>
+                                    <div id="faq-panel-5" role="region" aria-labelledby="faq-btn-5" class="faq-panel hidden">
+                                        Authentication runs through Firebase Auth, and backend endpoints enforce role-based access control and ownership checks so candidates and recruiters only access records scoped to their own account.
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-
-                    <!-- Bottom Telemetry Status Footer -->
-                    <div class="workflow-grid-telemetry-footer">
-                        <span class="font-mono text-[10px] text-muted tracking-wider uppercase">INPUT: MULTI-FORMAT (PDF/DOCX)</span>
-                        <span class="font-mono text-[10px] text-muted tracking-wider uppercase">AUDITABLE EXPLAINABILITY LOGS</span>
-                    </div>
                 </div>
-            </div>
-        </div>
-    </section>
-
-        <!-- FAQ Section -->
-        <section id="faq" class="py-24 bg-paper relative">
-            <div class="max-w-4xl mx-auto px-6 text-center mb-16">
-                <span class="section-kicker">FREQUENTLY ASKED QUESTIONS</span>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-ink mb-4">Everything You Need to Know About Nipun</h2>
-                <p class="text-inkSecondary max-w-xl mx-auto text-sm">Clear answers regarding semantic screening, explainability, role scoring weights, and applicant data security.</p>
-            </div>
-            <div class="max-w-2xl mx-auto px-6 space-y-4">
-                <div class="faq-card bg-paperRaised border border-rule rounded-xl shadow-card overflow-hidden">
-                    <div class="faq-header p-5 flex justify-between items-center cursor-pointer select-none">
-                        <span class="font-semibold text-ink text-sm">How does Semantic Matching differ from legacy keyword ATS filters?</span>
-                        <i data-lucide="chevron-down" class="faq-icon text-muted w-4 h-4"></i>
-                    </div>
-                    <div class="faq-content px-5 pb-5 text-sm text-inkSecondary leading-relaxed hidden">
-                        Keyword matchers require exact textual substring matches, rejecting qualified applicants who use synonyms (e.g., K8s vs. Kubernetes or JS vs. ECMAScript). Nipun parses candidate resumes into conceptual semantic vectors, understanding context, aliases, and seniority without rigid lexical brittleness.
-                    </div>
-                </div>
-                <div class="faq-card bg-paperRaised border border-rule rounded-xl shadow-card overflow-hidden">
-                    <div class="faq-header p-5 flex justify-between items-center cursor-pointer select-none">
-                        <span class="font-semibold text-ink text-sm">How does Explainable AI (XAI) justify candidate match scores?</span>
-                        <i data-lucide="chevron-down" class="faq-icon text-muted w-4 h-4"></i>
-                    </div>
-                    <div class="faq-content px-5 pb-5 text-sm text-inkSecondary leading-relaxed hidden">
-                        Instead of generating opaque, untraceable scores, Nipun breaks down every assessment into explicit component contributions: Skills, Experience Tenure, Education, and Projects. Each score includes natural-language justifications showing exactly which requirements were met or missed.
-                    </div>
-                </div>
-                <div class="faq-card bg-paperRaised border border-rule rounded-xl shadow-card overflow-hidden">
-                    <div class="faq-header p-5 flex justify-between items-center cursor-pointer select-none">
-                        <span class="font-semibold text-ink text-sm">Can hiring teams customize scoring coefficients for specialized engineering roles?</span>
-                        <i data-lucide="chevron-down" class="faq-icon text-muted w-4 h-4"></i>
-                    </div>
-                    <div class="faq-content px-5 pb-5 text-sm text-inkSecondary leading-relaxed hidden">
-                        Yes. Recruiters can configure dynamic Scoring Profiles (e.g., Senior Backend Engineer, Cloud DevOps, AI/ML Specialist, or Early Career). Each profile lets teams tune the relative weights of skills, years of verified experience, educational degrees, and production projects.
-                    </div>
-                </div>
-                <div class="faq-card bg-paperRaised border border-rule rounded-xl shadow-card overflow-hidden">
-                    <div class="faq-header p-5 flex justify-between items-center cursor-pointer select-none">
-                        <span class="font-semibold text-ink text-sm">How can candidates use Nipun to evaluate and improve their resumes?</span>
-                        <i data-lucide="chevron-down" class="faq-icon text-muted w-4 h-4"></i>
-                    </div>
-                    <div class="faq-content px-5 pb-5 text-sm text-inkSecondary leading-relaxed hidden">
-                        Candidates can upload their resumes against specific job descriptions to receive an objective, transparent fit assessment. Nipun highlights missing technical skills, tenure alignment, and version history comparisons to help applicants refine their profiles with confidence.
-                    </div>
-                </div>
-                <div class="faq-card bg-paperRaised border border-rule rounded-xl shadow-card overflow-hidden">
-                    <div class="faq-header p-5 flex justify-between items-center cursor-pointer select-none">
-                        <span class="font-semibold text-ink text-sm">How is applicant privacy, security, and data protection handled?</span>
-                        <i data-lucide="chevron-down" class="faq-icon text-muted w-4 h-4"></i>
-                    </div>
-                    <div class="faq-content px-5 pb-5 text-sm text-inkSecondary leading-relaxed hidden">
-                        All applicant records and documents are protected with role-based access controls (RBAC) and Firebase Authentication. Candidates maintain full privacy over their personal profile updates, and evaluation data is never shared across unauthorized tenant workspaces.
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Final Closing CTA Section -->
-        <section class="closing-cta-section py-24 bg-paper relative border-t border-rule overflow-hidden text-center w-full">
-            <div class="max-w-4xl mx-auto px-6 relative z-10 space-y-6">
-                <span class="section-kicker">START SCREENING ACCURATELY</span>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-ink leading-tight">Calibrate Candidate Evaluation Today</h2>
-                <p class="text-inkSecondary max-w-md mx-auto text-base">Scale your candidate evaluations with high-precision semantic filters and more consistent, explainable candidate evaluation.</p>
-                <div class="flex flex-wrap justify-center items-center gap-4">
-                    <button
-                        class="closing-cta-btn nav-signup-btn px-6 py-3 font-semibold text-white bg-forest hover:bg-forest-hover rounded-xl transition-colors duration-150" data-auth-modal="signup">Start Free Screening</button>
-                    <button
-                        class="closing-cta-btn nav-login-btn px-6 py-3 font-semibold text-white bg-forest hover:bg-forest-hover rounded-xl transition-colors duration-150" data-auth-modal="login">Candidate Portal</button>
-                </div>
-            </div>
-        </section>
+            </section>
+        </main>
 
         <!-- Footer -->
-        <footer class="border-t border-rule bg-paper pt-20 pb-10 text-inkSecondary">
-            <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
-                <!-- Column 1: Brand -->
-                <div class="space-y-4 text-left">
-                    <div class="flex items-center gap-2 font-bold text-ink text-lg">
-                        <img src="assets/nipun_logo.svg" alt="Nipun Logo" style="height: 32px; width: auto;">
-                        <span class="text-ink font-bold tracking-tight">Nipun</span>
+        <footer class="ledger-footer">
+            <div class="ledger-shell">
+                <div class="ledger-grid">
+                    <div class="col-lg-5">
+                        <div style="display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--ink); margin-bottom: 12px;">
+                            <img src="assets/nipun_logo.svg" alt="Nipun logo" width="28" height="28">
+                            <span>Nipun</span>
+                        </div>
+                        <p class="small-copy" style="max-width: 44ch; margin: 0;">
+                            Explainable AI resume screening, semantic skill matching, and configurable candidate ranking for recruiters and job seekers.
+                        </p>
                     </div>
-                    <p class="text-xs text-muted leading-relaxed">
-                        Next-Generation AI Hiring Intelligence Platform. Precision resume screening, semantic skill parity, and explainable scoring models for modern technical recruitment.
-                    </p>
-                </div>
 
-                <!-- Column 2: Navigation -->
-                <div class="space-y-4 text-left">
-                    <h3 class="text-sm font-semibold text-ink">Platform</h3>
-                    <ul class="space-y-2 text-xs">
-                        <li><a href="#features" class="hover:text-forest transition-colors">Features</a></li>
-                        <li><a href="#story" class="hover:text-forest transition-colors">Platform Story</a></li>
-                        <li><a href="#walkthrough" class="hover:text-forest transition-colors">How it Works</a></li>
-                        <li><a href="#faq" class="hover:text-forest transition-colors">FAQ</a></li>
-                    </ul>
-                </div>
+                    <div class="footer-col-nav">
+                        <h3 class="footer-heading">Platform</h3>
+                        <ul class="footer-links">
+                            <li><a href="#compare">Comparison</a></li>
+                            <li><a href="#layers">Analytical Layers</a></li>
+                            <li><a href="#how-it-works">How It Works</a></li>
+                            <li><a href="#portals">Workspaces</a></li>
+                            <li><a href="#faq">FAQ</a></li>
+                        </ul>
+                    </div>
 
-                <!-- Column 3: Contact & Info -->
-                <div class="space-y-4 text-left">
-                    <h3 class="text-sm font-semibold text-ink">Connect</h3>
-                    <ul class="space-y-2 text-xs">
-                        <li class="flex items-center gap-2">
-                            <i data-lucide="mail" class="w-4 h-4 text-forest"></i>
-                            <a href="mailto:nipun.platform@gmail.com"
-                                class="hover:text-forest transition-colors">nipun.platform@gmail.com</a>
-                        </li>
-                        <li class="flex items-center gap-2">
-                            <i data-lucide="map-pin" class="w-4 h-4 text-forest"></i>
-                            <span>Hyderabad, India</span>
-                        </li>
-                        <li class="pt-2">
-                            <button id="contact-trigger-card-btn" class="contact-trigger-btn text-xs font-semibold text-forest hover:underline bg-transparent border-none p-0 cursor-pointer">Open Contact Dialog</button>
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- Column 4: Platform Showcase (nipun_main image) -->
-                <div class="space-y-4 text-left">
-                    <h3 class="text-sm font-semibold text-ink">Platform Intelligence</h3>
-                    <div
-                        class="relative group rounded-xl overflow-hidden border border-rule bg-paperRaised p-2 shadow-card transition-colors duration-300 hover:border-forest/30 w-full">
-                        <img src="assets/nipun_main.png" alt="Nipun Core Platform"
-                            class="rounded-lg h-auto max-h-32 w-full object-contain opacity-90 group-hover:opacity-100 transition-opacity duration-300">
+                    <div class="footer-col-contact">
+                        <h3 class="footer-heading">Contact</h3>
+                        <ul class="footer-links">
+                            <li><a href="mailto:nipun.platform@gmail.com">nipun.platform@gmail.com</a></li>
+                            <li>Hyderabad, India</li>
+                            <li><button type="button" id="contact-trigger-card-btn" class="footer-contact-btn contact-trigger-btn">Open contact dialog</button></li>
+                        </ul>
                     </div>
                 </div>
-            </div>
 
-            <div
-                class="max-w-7xl mx-auto px-6 border-t border-rule pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-muted">
-                <p>&copy; 2026 Nipun · Saaket Baldawa</p>
-                <div class="flex gap-6 mt-4 md:mt-0">
-                    <a href="#" class="hover:text-forest transition-colors">Privacy Policy</a>
-                    <a href="#" class="hover:text-forest transition-colors">Terms of Service</a>
+                <div class="footer-bottom">
+                    <p style="margin: 0;">&copy; 2026 Nipun · Saaket Baldawa</p>
+                    <p class="legal-gap-note" style="margin: 0;">Privacy Policy &amp; Terms of Service pending publication (release-readiness item).</p>
                 </div>
             </div>
         </footer>
     </div>
-
 
     <!-- Auth Modal -->
     <div id="auth-modal" class="auth-modal-overlay hidden">
@@ -886,30 +744,24 @@
         </div>
     </div>
 
-
-
-
-
     <!-- Contact Modal -->
-    <div id="contact-modal" class="auth-modal-overlay hidden">
+    <div id="contact-modal" class="auth-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" aria-hidden="true">
         <div class="glass-card contact-card">
             <div class="modal-header">
-                <h2>Contact</h2>
-                <button id="close-contact-btn" class="close-modal-btn">✕</button>
+                <h2 id="contact-modal-title">Contact</h2>
+                <button type="button" id="close-contact-btn" class="close-modal-btn" aria-label="Close contact dialog">✕</button>
             </div>
-            <p class="modal-subtitle">Got a question or found a bug? Reach out to us directly!</p>
-
+            <p class="modal-subtitle">Got a question or found a bug? Reach out to us directly.</p>
             <div class="contact-email-container" style="text-align: center; margin: 1.5rem 0;">
-                <p style="font-size: 0.875rem; color: var(--color-ink-2); margin-bottom: 0.5rem;">Direct Inquiry Channel:</p>
+                <p style="font-size: 0.875rem; color: var(--muted); margin-bottom: 0.5rem;">Direct Inquiry Channel:</p>
                 <a href="mailto:nipun.platform@gmail.com"
-                    style="font-size: 1.125rem; color: var(--color-forest); font-family: var(--font-mono); font-weight: 600; text-decoration: none; display: inline-block;"
-                    target="_blank">nipun.platform@gmail.com</a>
+                    style="font-size: 1.125rem; color: var(--accent); font-weight: 600; text-decoration: none; display: inline-block;"
+                    target="_blank" rel="noopener noreferrer">nipun.platform@gmail.com</a>
             </div>
         </div>
     </div>
 
-
-    <!-- Immediate Resilient Auth Modal Controller (Zero Dependencies, Instant Load, File/HTTP Resilient) -->
+    <!-- Immediate Resilient Auth Modal Controller (Zero Dependencies) -->
     <script>
     (function () {
         function openAuthModal(mode) {
@@ -923,6 +775,7 @@
             var mobileDrawer = document.getElementById('landing-mobile-drawer');
             if (mobileDrawer) {
                 mobileDrawer.classList.add('hidden');
+                mobileDrawer.setAttribute('aria-hidden', 'true');
                 var menuBtn = document.getElementById('landing-mobile-menu-btn');
                 if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
             }
@@ -943,7 +796,6 @@
                 authErrorMsg.textContent = '';
             }
 
-            // Reset forms, constraints, and confirm password state when opening or switching modes
             var signupForm = document.getElementById('signup-form');
             if (signupForm) signupForm.reset();
             var confirmGroup = document.getElementById('signup-confirm-group');
@@ -961,14 +813,12 @@
                 matchFeedback.textContent = '';
                 matchFeedback.className = 'password-match-feedback hidden';
             }
-            var passInputs = document.querySelectorAll('#auth-modal input');
-            passInputs.forEach(function (inp) {
+            document.querySelectorAll('#auth-modal input').forEach(function (inp) {
                 if (inp.id && inp.id.indexOf('password') !== -1) {
                     inp.setAttribute('type', 'password');
                 }
             });
-            var passToggles = document.querySelectorAll('#auth-modal .toggle-password-btn');
-            passToggles.forEach(function (btn) {
+            document.querySelectorAll('#auth-modal .toggle-password-btn').forEach(function (btn) {
                 btn.setAttribute('aria-label', 'Show password');
                 var eye = btn.querySelector('.icon-eye');
                 var eyeOff = btn.querySelector('.icon-eye-off');
@@ -981,22 +831,6 @@
             if (cLength) cLength.className = '';
             if (cNumber) cNumber.className = '';
             if (cSpecial) cSpecial.className = '';
-
-            // Reset all password input types to 'password' and restore default eye toggle state
-            var passInputs = document.querySelectorAll('#auth-modal input');
-            passInputs.forEach(function (inp) {
-                if (inp.id && inp.id.indexOf('password') !== -1) {
-                    inp.setAttribute('type', 'password');
-                }
-            });
-            var passToggles = document.querySelectorAll('#auth-modal .toggle-password-btn');
-            passToggles.forEach(function (btn) {
-                btn.setAttribute('aria-label', 'Show password');
-                var eye = btn.querySelector('.icon-eye');
-                var eyeOff = btn.querySelector('.icon-eye-off');
-                if (eye) eye.classList.remove('hidden');
-                if (eyeOff) eyeOff.classList.add('hidden');
-            });
 
             if (mode === 'signup') {
                 if (tabsContainer) tabsContainer.classList.remove('hidden');
@@ -1017,7 +851,6 @@
                 if (resetPlane) resetPlane.classList.add('hidden');
                 if (forgotPlane) { forgotPlane.classList.remove('hidden'); forgotPlane.classList.add('active-plane'); }
             } else {
-                // Default to login
                 mode = 'login';
                 if (tabsContainer) tabsContainer.classList.remove('hidden');
                 if (divider) divider.classList.remove('hidden');
@@ -1060,14 +893,12 @@
                 matchFeedback.textContent = '';
                 matchFeedback.className = 'password-match-feedback hidden';
             }
-            var passInputs = document.querySelectorAll('#auth-modal input');
-            passInputs.forEach(function (inp) {
+            document.querySelectorAll('#auth-modal input').forEach(function (inp) {
                 if (inp.id && inp.id.indexOf('password') !== -1) {
                     inp.setAttribute('type', 'password');
                 }
             });
-            var passToggles = document.querySelectorAll('#auth-modal .toggle-password-btn');
-            passToggles.forEach(function (btn) {
+            document.querySelectorAll('#auth-modal .toggle-password-btn').forEach(function (btn) {
                 btn.setAttribute('aria-label', 'Show password');
                 var eye = btn.querySelector('.icon-eye');
                 var eyeOff = btn.querySelector('.icon-eye-off');
@@ -1089,7 +920,6 @@
         window.openAuthModal = openAuthModal;
         window.closeAuthModal = closeAuthModal;
 
-        // Reactive Password & Confirm Password Matching Engine (Zero-delay, works offline & across all protocols)
         function validatePasswordMatchResilient(passVal, confirmVal) {
             var matchFeedback = document.getElementById('signup-password-match-feedback');
             var confirmInput = document.getElementById('signup-confirm-password');
@@ -1141,8 +971,6 @@
             if (!signupPass || !confirmGroup) return;
 
             var passVal = signupPass.value;
-
-            // Password complexity constraint feedback
             var cLength = document.getElementById('constraint-length');
             var cNumber = document.getElementById('constraint-number');
             var cSpecial = document.getElementById('constraint-special');
@@ -1151,7 +979,6 @@
             if (cSpecial) cSpecial.className = /[@$!%*?&]/.test(passVal) ? 'valid' : (passVal.length > 0 ? 'invalid' : '');
 
             if (passVal.length > 0) {
-                // Reveal Confirm Password smoothly directly below Password
                 if (!confirmGroup.classList.contains('is-visible')) {
                     confirmGroup.classList.add('is-visible');
                     confirmGroup.setAttribute('aria-hidden', 'false');
@@ -1160,7 +987,6 @@
                     validatePasswordMatchResilient(passVal, confirmInput.value);
                 }
             } else {
-                // Hide Confirm Password and reset values and feedback
                 confirmGroup.classList.remove('is-visible');
                 confirmGroup.setAttribute('aria-hidden', 'true');
                 if (confirmInput) {
@@ -1181,7 +1007,6 @@
             validatePasswordMatchResilient(signupPass.value, confirmInput.value);
         }
 
-        // Delegated input & keyup listeners for password and confirm password
         function onPasswordChange(e) {
             if (!e.target) return;
             if (e.target.id === 'signup-password') {
@@ -1197,17 +1022,14 @@
             setTimeout(function () { onPasswordChange(e); }, 10);
         });
 
-        // Global capture-phase click handler: intercepts all auth triggers across DOM immediately
         document.addEventListener('click', function (e) {
             var authModal = document.getElementById('auth-modal');
 
-            // Backdrop click dismissal
             if (authModal && e.target === authModal) {
                 closeAuthModal();
                 return;
             }
 
-            // Close button if present
             var closeBtn = e.target.closest('#auth-close-btn');
             if (closeBtn) {
                 e.preventDefault();
@@ -1215,7 +1037,6 @@
                 return;
             }
 
-            // Toggle Password Visibility
             var toggleBtn = e.target.closest('.toggle-password-btn');
             if (toggleBtn) {
                 e.preventDefault();
@@ -1237,7 +1058,6 @@
                 return;
             }
 
-            // Clear Password Text
             var clearBtn = e.target.closest('.clear-password-btn');
             if (clearBtn) {
                 e.preventDefault();
@@ -1253,7 +1073,6 @@
                 return;
             }
 
-            // Tabs inside auth modal
             var tabBtn = e.target.closest('#tab-login, #tab-signup');
             if (tabBtn) {
                 e.preventDefault();
@@ -1261,7 +1080,6 @@
                 return;
             }
 
-            // Forgot password link inside auth modal
             var forgotLink = e.target.closest('a[href="#/forgot-password"], #forgot-password-link');
             if (forgotLink) {
                 e.preventDefault();
@@ -1269,7 +1087,6 @@
                 return;
             }
 
-            // Back to login links
             var backToLogin = e.target.closest('#back-to-login-link, #reset-back-to-login-link');
             if (backToLogin) {
                 e.preventDefault();
@@ -1277,11 +1094,9 @@
                 return;
             }
 
-            // All auth trigger buttons and links
             var trigger = e.target.closest('[data-auth-modal], .nav-login-btn, .nav-signup-btn, a[href="#/login"], a[href="#/signup"]');
             if (!trigger) return;
 
-            // Don't intercept form inputs/buttons inside the active modal forms
             if (trigger.closest('#auth-modal .auth-card') && !trigger.hasAttribute('data-auth-modal')) {
                 return;
             }
@@ -1303,7 +1118,6 @@
             openAuthModal(mode);
         }, true);
 
-        // Escape key dismissal
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 var authModal = document.getElementById('auth-modal');
@@ -1313,7 +1127,6 @@
             }
         });
 
-        // Form submit gating for Sign Up
         document.addEventListener('submit', function (e) {
             if (e.target && e.target.id === 'signup-form') {
                 var signupPass = document.getElementById('signup-password');
@@ -1348,8 +1161,9 @@
     })();
     </script>
 
-    <script type="module" src="assets/js/app.js?v=35"></script>
-    <script type="module" src="assets/js/landing.js?v=35"></script>
+    <script type="module" src="assets/js/theme.js?v=36"></script>
+    <script type="module" src="assets/js/app.js?v=36"></script>
+    <script type="module" src="assets/js/pages/landing.js?v=36"></script>
 </body>
 
 </html>

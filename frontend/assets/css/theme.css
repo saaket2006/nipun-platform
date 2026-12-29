@@ -1,0 +1,394 @@
+/* Nipun Shared Theme Layer — Light/Dark Compatibility, Switcher & Motion Rules
+ * Loaded last across all 4 HTML entrypoints (index, candidate, recruiter, onboarding).
+ * Enforces:
+ * - Zero `transition: all`
+ * - Hover transitions scoped to fine pointers (160ms cubic-bezier(0.23, 1, 0.32, 1))
+ * - Active press feedback scale(0.97) over 140ms
+ * - Full prefers-reduced-motion compliance
+ * - Dark mode compatibility for legacy surfaces, forms, modals, and workspaces
+ */
+
+/* Global surface & typography base */
+html {
+    background-color: var(--ground);
+    color: var(--ink);
+}
+
+body {
+    background-color: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-body);
+}
+
+.num,
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Shared Theme Switcher Control (Light / Dark / System) */
+.theme-switcher {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.theme-switcher-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 28px;
+    min-width: 28px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color var(--dur-hover) var(--ease-nipun),
+                background-color var(--dur-hover) var(--ease-nipun),
+                border-color var(--dur-hover) var(--ease-nipun),
+                transform var(--dur-press) var(--ease-nipun);
+}
+
+.theme-switcher-btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    display: block;
+}
+
+.theme-switcher-btn[aria-pressed="true"] {
+    background-color: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+}
+
+.theme-switcher-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.theme-switcher--compact .theme-switcher-btn {
+    padding: 0 6px;
+    min-width: 28px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .theme-switcher-btn[aria-pressed="false"]:hover {
+        background-color: var(--surface-2);
+        color: var(--ink);
+    }
+}
+
+.theme-switcher-btn:active {
+    transform: scale(0.97);
+}
+
+/* Shared Press & Hover Motion Rules (Explicit properties, never `transition: all`) */
+button,
+[role="button"],
+.workspace-nav-link,
+.workspace-sign-out-btn,
+.glow-btn,
+.google-btn,
+.profile-edit-icon-btn,
+.history-refresh-icon-btn {
+    transition-timing-function: var(--ease-nipun);
+}
+
+button:not(:disabled):active,
+.glow-btn:not(:disabled):active,
+.google-btn:not(:disabled):active,
+.workspace-nav-link:active,
+.workspace-sign-out-btn:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
+}
+
+/* Workspace Header Surface & Dark Mode Compatibility */
+.workspace-header,
+.rec-topbar {
+    background: var(--header-bg) !important;
+    border-bottom-color: var(--line) !important;
+}
+
+.workspace-brand-name,
+.workspace-nav-link.active,
+.rec-topbar h2,
+.workspace-current-page {
+    color: var(--ink);
+}
+
+.workspace-nav-link {
+    color: var(--ink-2);
+    transition: color var(--dur-hover) var(--ease-nipun),
+                background-color var(--dur-hover) var(--ease-nipun),
+                border-color var(--dur-hover) var(--ease-nipun),
+                transform var(--dur-press) var(--ease-nipun);
+}
+
+.workspace-role-badge {
+    background: var(--surface);
+    color: var(--ink-2);
+    border-color: var(--line);
+}
+
+.workspace-sign-out-btn {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+/* Ensure primary buttons in dark mode maintain WCAG AA contrast on accent backgrounds */
+html.dark .glow-btn:not(.secondary):not(#btn-cancel-update-jd):not(#btn-keep-editing):not(#btn-discard-changes),
+html.dark #btn-confirm-update-jd,
+html.dark .nav-signup-btn:not(.btn-field-primary),
+html.dark #email-login-btn,
+html.dark #email-signup-btn,
+html.dark #forgot-submit-btn,
+html.dark #reset-submit-btn {
+    background-color: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: var(--on-accent) !important;
+}
+
+html.dark .btn-field-primary {
+    background-color: var(--on-field) !important;
+    border-color: var(--on-field) !important;
+    color: var(--field) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    html.dark .glow-btn:not(.secondary):not(#btn-cancel-update-jd):not(#btn-keep-editing):not(#btn-discard-changes):hover,
+    html.dark #btn-confirm-update-jd:hover,
+    html.dark .nav-signup-btn:not(.btn-field-primary):hover,
+    html.dark #email-login-btn:hover,
+    html.dark #email-signup-btn:hover,
+    html.dark #forgot-submit-btn:hover,
+    html.dark #reset-submit-btn:hover {
+        background-color: var(--accent-hover) !important;
+        border-color: var(--accent-hover) !important;
+        color: var(--on-accent) !important;
+    }
+
+    html.dark .btn-field-primary:hover {
+        background-color: #dcebe4 !important;
+        border-color: #dcebe4 !important;
+        color: var(--field) !important;
+    }
+}
+
+html.dark #btn-discard-changes {
+    background-color: var(--color-clay) !important;
+    border-color: var(--color-clay) !important;
+    color: #0b1410 !important;
+}
+
+/* Dark Mode overrides for legacy hardcoded light surfaces across auth/recruiter/candidate/onboarding */
+html.dark .auth-modal-overlay {
+    background: rgba(4, 10, 7, 0.72);
+}
+
+html.dark .auth-card,
+html.dark .glass-card,
+html.dark .quick-view-card,
+html.dark .contact-card,
+html.dark .mobile-nav-sheet,
+html.dark .stat-card,
+html.dark .cav-jd-card,
+html.dark .candidate-card,
+html.dark .rec-profile-card,
+html.dark .recruiter-profile-card,
+html.dark .screening-inputs,
+html.dark .timeline-item,
+html.dark .history-item,
+html.dark .xai-card,
+html.dark .xai-breakdown-card,
+html.dark .rec-card {
+    background-color: var(--surface) !important;
+    border-color: var(--line) !important;
+    color: var(--ink) !important;
+}
+
+html.dark .auth-tabs {
+    background-color: var(--surface-2) !important;
+    border-color: var(--line) !important;
+}
+
+html.dark .auth-tab {
+    color: var(--muted) !important;
+}
+
+html.dark .auth-tab.active {
+    background-color: var(--surface) !important;
+    color: var(--ink) !important;
+    border-color: var(--line) !important;
+}
+
+html.dark .auth-input,
+html.dark input[type="text"],
+html.dark input[type="email"],
+html.dark input[type="password"],
+html.dark input[type="number"],
+html.dark input[type="search"],
+html.dark select,
+html.dark textarea {
+    background-color: var(--ground) !important;
+    color: var(--ink) !important;
+    border-color: var(--line) !important;
+}
+
+html.dark .auth-input::placeholder,
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: var(--muted-dim) !important;
+}
+
+html.dark .google-btn {
+    background-color: var(--ground) !important;
+    color: var(--ink) !important;
+    border-color: var(--line) !important;
+}
+
+html.dark .google-btn:hover {
+    background-color: var(--surface-2) !important;
+    border-color: var(--line-strong) !important;
+}
+
+html.dark .auth-close-btn,
+html.dark .close-modal-btn {
+    background-color: var(--surface-2) !important;
+    color: var(--ink-2) !important;
+    border-color: var(--line) !important;
+}
+
+html.dark .auth-divider::before,
+html.dark .auth-divider::after {
+    background-color: var(--line) !important;
+}
+
+html.dark .auth-divider span {
+    background-color: var(--surface) !important;
+    color: var(--muted) !important;
+}
+
+html.dark .file-upload-box {
+    background-color: var(--ground) !important;
+    border-color: var(--line-strong) !important;
+    color: var(--ink-2) !important;
+}
+
+html.dark .ob-role-option {
+    background-color: var(--ground) !important;
+    border-color: var(--line) !important;
+    color: var(--ink) !important;
+}
+
+html.dark .ob-role-option.selected,
+html.dark .ob-role-option[aria-pressed="true"] {
+    background-color: var(--accent-tint) !important;
+    border-color: var(--accent) !important;
+}
+
+html.dark .workspace-nav-link:hover {
+    background-color: var(--surface-2) !important;
+    color: var(--ink) !important;
+}
+
+html.dark .workspace-nav-link.active {
+    background-color: var(--surface) !important;
+    border-color: var(--line) !important;
+    color: var(--accent) !important;
+}
+
+html.dark .workspace-sign-out-btn:hover,
+html.dark .mobile-nav-toggle-btn:hover {
+    background-color: var(--surface-2) !important;
+    border-color: var(--line-strong) !important;
+}
+
+html.dark .mobile-nav-toggle-btn {
+    background-color: var(--surface) !important;
+    color: var(--ink) !important;
+    border-color: var(--line) !important;
+}
+
+html.dark .profile-edit-icon-btn,
+html.dark .history-refresh-icon-btn {
+    background-color: var(--surface-2) !important;
+    color: var(--ink-2) !important;
+    border-color: var(--line) !important;
+}
+
+html.dark .cav-jd-body,
+html.dark .quick-view-body,
+html.dark .quick-view-header {
+    color: var(--ink) !important;
+    border-color: var(--line) !important;
+}
+
+html.dark .glow-btn.secondary {
+    background-color: var(--surface-2) !important;
+    color: var(--ink) !important;
+    border-color: var(--line) !important;
+}
+
+html.dark .onboarding-theme-bar {
+    background-color: transparent;
+}
+
+/* Onboarding top utility bar for theme switching */
+.onboarding-theme-bar {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 600;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* Workspace theme switcher sizing on tight mobile viewports */
+@media (max-width: 640px) {
+    .theme-switcher-label {
+        display: none;
+    }
+
+    .theme-switcher-btn {
+        padding: 0 6px;
+        min-width: 28px;
+    }
+}
+
+/* Strictly honor reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    button:not(:disabled):active,
+    .glow-btn:not(:disabled):active,
+    .google-btn:not(:disabled):active,
+    .workspace-nav-link:active,
+    .workspace-sign-out-btn:active,
+    .theme-switcher-btn:active {
+        transform: none !important;
+    }
+}
