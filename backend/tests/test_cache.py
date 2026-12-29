@@ -122,8 +122,8 @@ def test_serialize_rejects_non_json_and_sensitive_keys():
 
 def test_memory_cache_ttl_and_bounded_eviction(monkeypatch):
     from backend.config import settings
-    monkeypatch.setenv("CACHE_FORCE_MEMORY", "true")
-    monkeypatch.setattr(settings, "CACHE_FORCE_MEMORY", True, raising=False)
+    monkeypatch.delenv("REDIS_URL", raising=False)
+    monkeypatch.setattr(settings, "REDIS_URL", "")
     monkeypatch.setenv("CACHE_MAX_MEMORY_ENTRIES", "16")
     svc = CacheService()
 
