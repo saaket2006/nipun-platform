@@ -6,7 +6,43 @@ on:
 
 jobs:
   test:
+    name: Backend Tests, Migrations & Coverage
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_local_pg_password
+          POSTGRES_DB: resume_screener_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d resume_screener_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DEBUG: "true"
+      RUN_LIVE_DB_TESTS: "0"
+      DATABASE_URL: postgresql://postgres:ci_local_pg_password@127.0.0.1:5432/resume_screener_test
+      DIRECT_DATABASE_URL: postgresql://postgres:ci_local_pg_password@127.0.0.1:5432/resume_screener_test
+      REDIS_URL: redis://127.0.0.1:6379/0
+      RATE_LIMIT_STORAGE_URI: memory://
 
     steps:
       - name: Checkout repository
@@ -23,12 +59,124 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Run backend and static frontend tests
+      - name: Check dependency consistency
+        run: pip check
+
+      - name: Verify single Alembic head and apply migrations
+        run: |
+          HEAD_COUNT=$(alembic heads | grep -c "(head)")
+          echo "Alembic head count: ${HEAD_COUNT}"
+          alembic heads
+          test "${HEAD_COUNT}" -eq 1
+          alembic upgrade head
+          alembic current
+
+      - name: Run backend and static frontend tests with coverage
+        run: |
+          pytest -m "not browser" \
+            --cov=backend \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            tests/ backend/tests/
+
+      - name: Upload coverage report artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage-xml
+          path: coverage.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+  playwright:
+    name: Playwright Browser Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Install Playwright browsers
+        run: |
+          python -m playwright install --with-deps chromium
+          python -m playwright install msedge
+          python -m playwright install chrome
+
+      - name: Run Playwright browser tests
         env:
           DEBUG: "true"
           RUN_LIVE_DB_TESTS: "0"
         run: |
-          pytest -m "not browser" tests/ backend/tests/
+          python -m http.server 8085 --bind 127.0.0.1 --directory frontend >/tmp/frontend-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "${SERVER_PID}" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8085/index.html >/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          curl -sf http://127.0.0.1:8085/index.html >/dev/null
+          xvfb-run --auto-servernum pytest -m browser tests/
+
+  docker-smoke:
+    name: Docker Build & Smoke Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate Docker Compose configuration
+        run: |
+          docker compose config -q
+          docker compose --profile worker --profile migrate config -q
+
+      - name: Build backend Docker image
+        run: docker build --tag nipun-backend:ci-smoke .
+
+      - name: Verify non-root user and health endpoint
+        run: |
+          IMAGE_UID=$(docker run --rm --entrypoint id nipun-backend:ci-smoke -u)
+          echo "Container runtime UID: ${IMAGE_UID}"
+          test "${IMAGE_UID}" -ne 0
+          docker run -d --name nipun-smoke \
+            -p 127.0.0.1:8000:8000 \
+            -e DEBUG=true \
+            -e ALLOWED_ORIGINS=http://localhost:8085 \
+            nipun-backend:ci-smoke
+          trap 'docker rm -f nipun-smoke >/dev/null 2>&1 || true' EXIT
+          HEALTHY=0
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/health; then
+              echo ""
+              HEALTHY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "${HEALTHY}" -ne 1 ]; then
+            echo "Container failed health check. Logs:"
+            docker logs nipun-smoke
+            exit 1
+          fi
 
   secret-scan:
     name: Secret Scan (Gitleaks)
