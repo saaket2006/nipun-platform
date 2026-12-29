@@ -1,4 +1,6 @@
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request, Depends
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request, Depends, Query
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from typing import List, Optional
 import logging
 import datetime
@@ -6,7 +8,31 @@ from sqlalchemy.orm import Session, load_only
 from sqlalchemy import func
 
 from backend.services.screening_service import screen_resumes
-from backend.services.document_service import read_upload_bounded, FileTooLargeError
+from backend.services.document_service import (
+    extract_text as parse_document_text,
+    read_upload_bounded,
+    FileTooLargeError,
+)
+from backend.services.cache import (
+    build_cache_key,
+    cache_service,
+    get_stats_ttl_seconds,
+    invalidate_recruiter_dashboard,
+)
+from backend.services.idempotency import (
+    build_idempotency_scope_key,
+    compute_submission_hash,
+    idempotency_service,
+    validate_idempotency_key,
+)
+from backend.services.task_queue import (
+    VALID_TASK_STATUSES,
+    enqueue_screening_task,
+    get_task_for_recruiter,
+    resolve_correlation_id,
+    sanitize_ranked_results_for_recruiter,
+    serialize_task_status,
+)
 from backend.limiter import limiter
 from backend.dependencies.auth_deps import require_recruiter
 from backend.database.database import get_db
@@ -159,7 +185,44 @@ async def process_resumes(
         except Exception as e:
             logger.error("Failed to read uploaded resume file '%s': %s", filename, e)
             raise HTTPException(status_code=400, detail="Unreadable resume file")
-            
+
+    try:
+        client_idem_key = validate_idempotency_key(request.headers.get("idempotency-key"))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    content_hash = compute_submission_hash(
+        endpoint="recruiter.process",
+        job_description=clean_text,
+        files=[(r["filename"], r["content"]) for r in resumes_data],
+        extra={
+            "role": clean_role,
+            "jd_id": jd_id,
+            "profile_id": profile_id,
+            "custom_scoring_config": validated_custom_config,
+        },
+    )
+    idem_key = build_idempotency_scope_key(
+        user_id=current_user.id,
+        endpoint="recruiter.process",
+        content_hash=content_hash,
+        client_key=client_idem_key,
+    )
+    idem_claim = idempotency_service.acquire(idem_key)
+    if not idem_claim.acquired:
+        if idem_claim.is_replay and idem_claim.response_payload is not None:
+            return JSONResponse(
+                content=idem_claim.response_payload,
+                status_code=idem_claim.status_code,
+                headers={"X-Idempotent-Replay": "true"},
+            )
+        raise HTTPException(
+            status_code=409,
+            detail="An identical screening submission is already being processed. Please wait and try again.",
+        )
+
+    correlation_id = resolve_correlation_id(request.headers.get("x-request-id"))
+
     try:
         results = await screen_resumes(
             jd_text,
@@ -273,19 +336,31 @@ async def process_resumes(
         ).first()
 
         if not recent_duplicate:
+            now = datetime.datetime.utcnow()
             screening_task = ScreeningTask(
                 recruiter_id=current_user.id,
                 role=task_role,
                 job_description=jd_text,
                 resume_count=len(resumes_data),
                 ranked_results=clean_ranked_results,
-                created_at=datetime.datetime.utcnow()
+                status="completed",
+                attempts=1,
+                max_attempts=1,
+                correlation_id=correlation_id,
+                jd_id=getattr(jd_model, "id", None) if isinstance(getattr(jd_model, "id", None), int) else None,
+                profile_id=profile_id,
+                custom_scoring_config=validated_custom_config,
+                completed_at=now,
+                updated_at=now,
+                created_at=now,
             )
             db.add(screening_task)
             db.commit()
             logger.info("Screening task saved with ID %d for recruiter ID %d", screening_task.id, current_user.id)
         else:
             logger.info("Duplicate screening task detected within retry window; skipping history duplicate.")
+
+        invalidate_recruiter_dashboard(current_user.id)
         
         for cand in results.get("results", []):
             cand.pop("pipeline_event", None)
@@ -296,18 +371,290 @@ async def process_resumes(
         if skipped_files:
             results["skipped_files"] = skipped_files
 
+        idempotency_service.complete(idem_key, results, status_code=200)
         return results
     except HTTPException:
         db.rollback()
+        idempotency_service.release(idem_key)
         raise
     except ValueError as e:
         db.rollback()
+        idempotency_service.release(idem_key)
         logger.warning("Recruiter screening validation error: %s", e)
         raise HTTPException(status_code=400, detail="Invalid screening request or unreadable file")
     except Exception as e:
         db.rollback()
+        idempotency_service.release(idem_key)
         logger.exception("Error during screening:")
         raise HTTPException(status_code=500, detail="Internal server error during screening")
+
+
+@router.post("/tasks", status_code=202)
+@limiter.limit("5/minute")
+async def enqueue_recruiter_screening_task(
+    request: Request,
+    job_description: Optional[str] = Form(None),
+    role: Optional[str] = Form(None),
+    jd_id: Optional[int] = Form(None),
+    profile_id: Optional[int] = Form(None),
+    custom_scoring_config: Optional[str] = Form(None),
+    resumes: List[UploadFile] = File(...),
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+):
+    """Queue a durable background screening task and return HTTP 202 with task_id."""
+    clean_role = role.strip() if isinstance(role, str) else ""
+
+    if not isinstance(jd_id, int):
+        try:
+            jd_id = int(jd_id)
+        except (TypeError, ValueError):
+            jd_id = None
+
+    if not isinstance(profile_id, int):
+        try:
+            profile_id = int(profile_id)
+        except (TypeError, ValueError):
+            profile_id = None
+
+    base_weights = None
+    if profile_id:
+        from backend.models.models import ScoringProfile
+
+        p_obj = db.query(ScoringProfile).filter(ScoringProfile.id == profile_id).first()
+        if p_obj and p_obj.weights:
+            w = p_obj.weights
+            if isinstance(w, str):
+                import json
+
+                w = json.loads(w)
+            base_weights = {k: float(v) for k, v in w.items()}
+
+    from backend.services.policy.scoring_profile_policy import validate_and_normalize_scoring_config
+
+    try:
+        validated_custom_config = validate_and_normalize_scoring_config(custom_scoring_config, base_weights=base_weights)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+
+    if jd_id:
+        jd_model = db.query(JobDescription).filter(
+            JobDescription.id == jd_id,
+            JobDescription.owner_id == current_user.id,
+        ).first()
+        if not jd_model:
+            raise HTTPException(status_code=404, detail="Job description not found in your library")
+        jd_text = job_description if (job_description and job_description.strip()) else jd_model.description
+        clean_text = jd_text.strip()
+    else:
+        if not job_description or not job_description.strip():
+            raise HTTPException(status_code=400, detail="Job description text is required when no jd_id is provided")
+        jd_text = job_description
+        clean_text = job_description.strip()
+        jd_hash = compute_jd_content_hash(clean_text)
+        jd_model = db.query(JobDescription).filter(
+            JobDescription.owner_id == current_user.id,
+            JobDescription.is_archived == False,
+            (JobDescription.content_hash == jd_hash) | (JobDescription.description == clean_text),
+        ).first()
+        if not jd_model:
+            jd_model = db.query(JobDescription).filter(
+                JobDescription.owner_id == current_user.id,
+                JobDescription.is_archived == True,
+                (JobDescription.content_hash == jd_hash) | (JobDescription.description == clean_text),
+            ).first()
+        if not jd_model:
+            jd_model = JobDescription(
+                owner_id=current_user.id,
+                title=clean_text[:50] + ("..." if len(clean_text) > 50 else ""),
+                description=clean_text,
+                content_hash=jd_hash,
+                is_archived=True,
+            )
+            db.add(jd_model)
+            db.flush()
+
+    if not resumes:
+        raise HTTPException(status_code=400, detail="At least one resume must be uploaded")
+
+    uploaded_files = []
+    for resume in resumes:
+        filename = resume.filename
+        if not filename:
+            continue
+        try:
+            content = await read_upload_bounded(resume)
+            uploaded_files.append((filename, content))
+        except FileTooLargeError:
+            raise HTTPException(status_code=413, detail="Uploaded file exceeds maximum allowed size")
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Unsupported file format. Only PDF and DOCX files are allowed.")
+        except Exception:
+            raise HTTPException(status_code=400, detail="Unreadable resume file")
+
+    if not uploaded_files:
+        raise HTTPException(status_code=400, detail="At least one valid resume must be uploaded")
+
+    try:
+        client_idem_key = validate_idempotency_key(request.headers.get("idempotency-key"))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    content_hash = compute_submission_hash(
+        endpoint="recruiter.tasks",
+        job_description=clean_text,
+        files=uploaded_files,
+        extra={
+            "role": clean_role,
+            "jd_id": jd_id,
+            "profile_id": profile_id,
+            "custom_scoring_config": validated_custom_config,
+        },
+    )
+    idem_key = build_idempotency_scope_key(
+        user_id=current_user.id,
+        endpoint="recruiter.tasks",
+        content_hash=content_hash,
+        client_key=client_idem_key,
+    )
+    idem_claim = idempotency_service.acquire(idem_key)
+    if not idem_claim.acquired:
+        if idem_claim.is_replay and idem_claim.response_payload is not None:
+            return JSONResponse(
+                content=idem_claim.response_payload,
+                status_code=idem_claim.status_code,
+                headers={"X-Idempotent-Replay": "true"},
+            )
+        raise HTTPException(
+            status_code=409,
+            detail="An identical background screening task is already being submitted.",
+        )
+
+    try:
+        extracted_payload = []
+        for filename, content in uploaded_files:
+            raw_text = await run_in_threadpool(parse_document_text, content, filename)
+            if not raw_text or not raw_text.strip():
+                raise ValueError(f"Empty text extracted from '{filename}'")
+            extracted_payload.append({"filename": filename, "raw_text": raw_text})
+
+        if clean_role:
+            task_role = clean_role
+        elif jd_model and jd_model.title and not jd_model.title.endswith("..."):
+            task_role = jd_model.title
+        else:
+            first_line = clean_text.splitlines()[0].strip() if clean_text.splitlines() else clean_text[:50]
+            task_role = first_line[:100] if first_line else "General Screening"
+
+        task = enqueue_screening_task(
+            db,
+            recruiter_id=current_user.id,
+            role=task_role,
+            job_description=jd_text,
+            resumes_payload=extracted_payload,
+            jd_id=jd_model.id if jd_model else None,
+            profile_id=profile_id,
+            custom_scoring_config=validated_custom_config,
+            correlation_id=request.headers.get("x-request-id"),
+        )
+        invalidate_recruiter_dashboard(current_user.id)
+        response_payload = {
+            "task_id": task.id,
+            "status": task.status,
+            "role": task.role,
+            "resume_count": task.resume_count,
+            "correlation_id": task.correlation_id,
+            "created_at": task.created_at.isoformat() if task.created_at else None,
+        }
+        idempotency_service.complete(idem_key, response_payload, status_code=202)
+        return response_payload
+    except HTTPException:
+        db.rollback()
+        idempotency_service.release(idem_key)
+        raise
+    except ValueError:
+        db.rollback()
+        idempotency_service.release(idem_key)
+        raise HTTPException(status_code=400, detail="Unable to extract text from one or more uploaded resumes.")
+    except Exception:
+        db.rollback()
+        idempotency_service.release(idem_key)
+        logger.exception("Error enqueueing background screening task:")
+        raise HTTPException(status_code=500, detail="Internal server error while queueing screening task")
+
+
+@router.get("/tasks")
+def list_recruiter_tasks(
+    status: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+):
+    """List background screening tasks owned by the authenticated recruiter."""
+    query = (
+        db.query(ScreeningTask)
+        .options(
+            load_only(
+                ScreeningTask.id,
+                ScreeningTask.role,
+                ScreeningTask.resume_count,
+                ScreeningTask.status,
+                ScreeningTask.attempts,
+                ScreeningTask.max_attempts,
+                ScreeningTask.error_message,
+                ScreeningTask.correlation_id,
+                ScreeningTask.created_at,
+                ScreeningTask.started_at,
+                ScreeningTask.completed_at,
+            )
+        )
+        .filter(ScreeningTask.recruiter_id == current_user.id)
+    )
+    if status is not None and status.strip():
+        normalized = status.strip().lower()
+        if normalized not in VALID_TASK_STATUSES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid task status filter. Must be one of: {', '.join(sorted(VALID_TASK_STATUSES))}",
+            )
+        query = query.filter(ScreeningTask.status == normalized)
+
+    tasks = (
+        query.order_by(ScreeningTask.created_at.desc(), ScreeningTask.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return [
+        {
+            "task_id": t.id,
+            "status": t.status or "completed",
+            "role": t.role,
+            "resume_count": t.resume_count,
+            "attempts": t.attempts,
+            "max_attempts": t.max_attempts,
+            "error_message": t.error_message,
+            "correlation_id": t.correlation_id,
+            "created_at": t.created_at.isoformat() if t.created_at else None,
+            "started_at": t.started_at.isoformat() if t.started_at else None,
+            "completed_at": t.completed_at.isoformat() if t.completed_at else None,
+        }
+        for t in tasks
+    ]
+
+
+@router.get("/tasks/{task_id}")
+def get_recruiter_task_status(
+    task_id: int,
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+):
+    """Retrieve status and results (when completed) for a recruiter-owned screening task."""
+    task = get_task_for_recruiter(db, task_id=task_id, recruiter_id=current_user.id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Screening task not found")
+    return serialize_task_status(task)
 
 @router.get("/profiles")
 def get_scoring_profiles(
@@ -317,9 +664,16 @@ def get_scoring_profiles(
     """
     Returns all configured and seeded scoring profiles.
     """
+    use_cache = cache_service.should_cache_for_session(db)
+    cache_key = build_cache_key("recruiter_profiles", role="recruiter", user_id=current_user.id, scope="catalog")
+    if use_cache:
+        cached = cache_service.get(cache_key)
+        if cached is not None:
+            return cached
+
     from backend.models.models import ScoringProfile
     profiles = db.query(ScoringProfile).order_by(ScoringProfile.name).all()
-    return [
+    payload = [
         {
             "id": p.id,
             "name": p.name,
@@ -332,6 +686,9 @@ def get_scoring_profiles(
         }
         for p in profiles
     ]
+    if use_cache:
+        cache_service.set(cache_key, payload, ttl_seconds=300)
+    return payload
 
 # ==========================================
 # JD Library CRUD Endpoints
@@ -347,6 +704,19 @@ def list_job_descriptions(
     Retrieves all job descriptions created by the recruiter.
     Deduplicates identical descriptions in the read response without mutating database state.
     """
+    use_cache = cache_service.should_cache_for_session(db)
+    cache_key = build_cache_key(
+        "recruiter_jobs",
+        role="recruiter",
+        user_id=current_user.id,
+        scope="list",
+        params={"include_archived": bool(include_archived)},
+    )
+    if use_cache:
+        cached = cache_service.get(cache_key)
+        if cached is not None:
+            return cached
+
     query = db.query(JobDescription).filter(JobDescription.owner_id == current_user.id)
     if not include_archived:
         query = query.filter(JobDescription.is_archived == False)
@@ -369,7 +739,7 @@ def list_job_descriptions(
             seen_hashes.add(dedup_key)
         unique_jds.append(j)
 
-    return [
+    payload = [
         {
             "id": j.id,
             "title": j.title,
@@ -384,6 +754,9 @@ def list_job_descriptions(
         }
         for j in unique_jds
     ]
+    if use_cache:
+        cache_service.set(cache_key, payload, ttl_seconds=get_stats_ttl_seconds())
+    return payload
 
 @router.post("/jobs")
 def create_job_description(
@@ -434,6 +807,7 @@ def create_job_description(
             existing_active.optional_notes = clean_notes
         existing_active.updated_at = datetime.datetime.utcnow()
         db.commit()
+        invalidate_recruiter_dashboard(current_user.id)
         return {
             "message": "Job description updated in library successfully",
             "id": existing_active.id,
@@ -459,6 +833,7 @@ def create_job_description(
             existing_adhoc.optional_notes = clean_notes
         existing_adhoc.updated_at = datetime.datetime.utcnow()
         db.commit()
+        invalidate_recruiter_dashboard(current_user.id)
         return {
             "message": "Job description saved to library successfully",
             "id": existing_adhoc.id,
@@ -482,6 +857,7 @@ def create_job_description(
     db.add(jd)
     db.commit()
     db.refresh(jd)
+    invalidate_recruiter_dashboard(current_user.id)
     return {
         "message": "Job description created successfully",
         "id": jd.id,
@@ -549,6 +925,7 @@ def update_job_description(
     jd.updated_at = datetime.datetime.utcnow()
     db.commit()
     db.refresh(jd)
+    invalidate_recruiter_dashboard(current_user.id)
     return {
         "message": "Job description updated successfully",
         "id": jd.id,
@@ -587,6 +964,7 @@ def restore_job_description(
     jd.updated_at = datetime.datetime.utcnow()
     db.commit()
     db.refresh(jd)
+    invalidate_recruiter_dashboard(current_user.id)
     return {
         "message": "Job description restored to library successfully",
         "id": jd.id,
@@ -610,6 +988,7 @@ def archive_job_description(
         
     jd.is_archived = True
     db.commit()
+    invalidate_recruiter_dashboard(current_user.id)
     return {"message": "Job description archived successfully"}
 
 @router.delete("/jobs/{jd_id}/delete")
@@ -627,6 +1006,7 @@ def delete_job_description(
         
     db.delete(jd)
     db.commit()
+    invalidate_recruiter_dashboard(current_user.id)
     return {"message": "Job description deleted permanently; historical scan results preserved"}
 
 # ==========================================
@@ -642,7 +1022,14 @@ def get_recruiter_stats(
     Retrieves dashboard statistics and aggregates recruiter intelligence statistics.
     """
     logger.info("Recruiter stats requested for user: %s", current_user.email)
-    
+
+    use_cache = cache_service.should_cache_for_session(db)
+    cache_key = build_cache_key("recruiter_stats", role="recruiter", user_id=current_user.id, scope="summary")
+    if use_cache:
+        cached = cache_service.get(cache_key)
+        if cached is not None:
+            return cached
+
     from sqlalchemy import func
     
     # 1. Calculate aggregates directly in the database (via JobDescriptionSnapshot to preserve deleted JD history)
@@ -720,7 +1107,7 @@ def get_recruiter_stats(
     if education_counts:
         most_common_edu = max(education_counts, key=education_counts.get)
         
-    return {
+    payload = {
         "total_candidates_screened": total_candidates,
         "average_ats_score": avg_score,
         "average_experience_tenure": avg_experience,
@@ -730,6 +1117,9 @@ def get_recruiter_stats(
         "top_recommended_improvements": [],  # Candidate resume improvements are strictly candidate-only
         "education_breakdown": [{"level": k, "count": v} for k, v in education_counts.items()]
     }
+    if use_cache:
+        cache_service.set(cache_key, payload, ttl_seconds=get_stats_ttl_seconds())
+    return payload
 
 
 @router.patch("/profile", response_model=UserProfileResponse)
@@ -807,7 +1197,10 @@ def get_screening_history(
                 ScreeningTask.created_at,
             )
         )
-        .filter(ScreeningTask.recruiter_id == current_user.id)
+        .filter(
+            ScreeningTask.recruiter_id == current_user.id,
+            ScreeningTask.status == "completed",
+        )
         .order_by(ScreeningTask.created_at.desc())
         .offset(safe_offset)
         .limit(safe_limit)
@@ -829,7 +1222,8 @@ def get_screening_task_detail(
     """
     task = db.query(ScreeningTask).filter(
         ScreeningTask.id == task_id,
-        ScreeningTask.recruiter_id == current_user.id
+        ScreeningTask.recruiter_id == current_user.id,
+        ScreeningTask.status == "completed",
     ).first()
     
     if not task:
