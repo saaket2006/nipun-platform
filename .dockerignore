@@ -1,0 +1,86 @@
+# ==============================================================================
+# Nipun Backend Container - .dockerignore
+# ==============================================================================
+# Keep build context lean and prevent secrets, dev tools, or local data from
+# entering any Docker image layer.
+
+# Version control & CI/agent metadata
+.git
+.github
+.gitignore
+.gitleaks.toml
+.pre-commit-config.yaml
+.agents
+
+# Environment & secrets (NEVER bake into images)
+.env
+.env.*
+*.pem
+*.key
+*service-account*.json
+*credentials*.json
+
+# Python virtual environments & caches
+venv
+.venv
+env
+ENV
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+*.egg-info
+.eggs
+build
+dist
+
+# Testing, coverage & linters
+tests
+backend/tests
+.pytest_cache
+.coverage
+coverage.xml
+htmlcov
+
+# Local databases & runtime logs
+*.db
+*.sqlite
+*.sqlite3
+backend/database/*.db
+backend/logs
+
+# Frontend & Node (served separately via Firebase Hosting / nginx container)
+frontend
+node_modules
+package.json
+package-lock.json
+tailwind.config.js
+firebase.json
+.firebaserc
+.firebase
+
+# Documentation, notebooks, diagrams & local tooling caches
+docs
+diagrams
+notebooks
+scratch
+scripts
+graphify-out
+.codegraph
+.hallmark
+.diagram-design
+README.md
+Architecture.md
+LICENSE
+Procfile
+pytest.ini
+requirements-dev.txt
+start.bat
+start.ps1
+
+# IDE & OS artifacts
+.vscode
+.idea
+*.swp
+.DS_Store
+Thumbs.db
