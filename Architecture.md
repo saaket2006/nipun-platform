@@ -37,7 +37,7 @@ graph TD
 
 3. **AI / NLP Analysis & Scoring Pipeline**
    - Modular multi-stage processing pipeline for candidate resumes:
-     - **Document Validation & Text Extraction**: Bounded in-memory upload handling with PDF/DOCX file-signature and OOXML structure validation, parser resource limits, and text extraction (`PyPDF2` / `python-docx`).
+     - **Document Validation & Text Extraction**: Bounded in-memory upload handling with PDF/DOCX file-signature and OOXML structure validation, parser resource limits, and text extraction (`pypdf` / `python-docx`).
      - **NLP Preprocessing & Skill Extraction**: spaCy entity recognition and canonical skill ontology matching.
      - **Scoring & Ranking Engine**: Weighted hybrid scoring (skill match, semantic similarity, experience tenure, education, projects) driven by configurable scoring profiles.
      - **Explainable AI (XAI)**: Grounded evaluation powered by Google Gemini API (with ordered multi-model resilience: `gemini-2.5-flash-lite` as primary, falling back to `gemini-flash-latest`, `gemini-2.5-flash`, OpenAI fallback for recommendation enhancement, and deterministic rule-based fallback). Wraps untrusted resume/JD inputs in delimiters, validates structured AI outputs against strict schema/length bounds, and produces grounded alignment summaries, key strengths, skill gaps, and component scoring rationales.
@@ -47,7 +47,9 @@ graph TD
 
 ## Primary Data Stores
 
-- **Supabase PostgreSQL**
+- **Managed PostgreSQL (Supabase active; Neon PostgreSQL migration prepared)**
+  - Runtime traffic uses pooled `DATABASE_URL` with configurable SQLAlchemy QueuePool tuning (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`, `DB_POOL_RECYCLE`, `DB_CONNECT_TIMEOUT`, and optional `DB_SSLMODE`).
+  - Alembic DDL migrations resolve `DIRECT_DATABASE_URL` when set (falling back to `DATABASE_URL`) using `NullPool`.
   - **`users`**: User identity, role (`RECRUITER`, `CANDIDATE`, `UNASSIGNED`), Firebase UID, display name, and profile completion status.
   - **`recruiter_profiles`** & **`candidate_profiles`**: Role-specific profile attributes (company details, domain focus, career status).
   - **`job_descriptions`**: Saved job descriptions created by recruiters.
